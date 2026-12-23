@@ -77,7 +77,13 @@ def roof_metrics(rings):
 
 
 def read_tile(path):
-    opener = gzip.open if path.name.endswith(".gz") else open
+    # HTTP clients may decompress a download while retaining its .gz suffix.
+    # Detect actual gzip bytes rather than relying on the filename.
+    with path.open("rb") as stream:
+        gzip_magic = stream.read(2) == b"\x1f\x8b"
+    opener = gzip.open if gzip_magic else open
+    if path.name.endswith(".gz") and not gzip_magic:
+        print(f"{path.name}: reading uncompressed JSON despite .gz extension")
     with opener(path, "rt", encoding="utf-8-sig") as src:
         doc = json.load(src)
     if doc.get("type") != "CityJSON":
