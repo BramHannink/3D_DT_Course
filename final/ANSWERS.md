@@ -1,94 +1,148 @@
 # Final Assignment – Answer Sheet
 
-**Student name:** _your name_
-**Date:** _submission date_
+**Student name:** Bram Hannink  
+**Date:** _Submission date to be completed_  
+**Working version:** 23 December 2026  
+**Project:** Predictive Neighbourhood Energy Digital Twin – Noetsele, Nijverdal
 
-**Objective:** Create a 3D model or 3D Digital Twin of your choice, including buildings at LOD1 or higher and the surrounding environment, for a concrete area of interest (AOI).
+> Work in progress. This document distinguishes completed processing from planned modelling and visualisation. The original midterm plan is in [midterm/ANSWERS.md](../midterm/ANSWERS.md).
 
 ## Area of interest
 
-**Location:** _Your answer here._
+**Location:** Noetsele I and Noetsele II en III, Nijverdal, municipality of Hellendoorn, Netherlands.
 
-**Why this area?** _Your answer here._
+**Why this area?** The project supports decisions concerning rooftop PV opportunities and neighbourhood-level hourly electricity supply and demand. See the midterm for the problem definition and stakeholder requirements. We began with the full two-buurt study area for geometry processing rather than the proposed 100-dwelling pilot, because the six selected tiles were manageable in the initial QGIS workflow. Full spatial tile coverage still needs to be independently verified.
 
 ## Description of methods
 
-Describe your workflow from raw data to final visualization, so that someone else could repeat it. List your data sources in [`data/README.md`](data/README.md).
-
 ### Data
 
-_Your answer here._
+The completed steps use the CBS Wijk- en Buurtkaart 2026 version 1 (study area), 3DBAG v2025.09.03 (building geometries and roof surfaces), and PDOK BAG OGC API Features v2 (building and dwelling attributes). See [data/README.md](data/README.md) for precise sources, licences, access dates and derived files. Weather, PVGIS and private household energy data are planned, not integrated at this stage.
 
 ### Processing and modelling
 
-_Your answer here._
+#### Step 1 – Define the study area (completed)
+
+A QGIS project was created using EPSG:28992 (Amersfoort / RD New), allowing metric spatial calculations. An initial WFS query to obtain the CBS neighbourhood geometries failed in QGIS; we instead downloaded the CBS GeoPackage and filtered the neighbourhood layer locally for Noetsele. The two selected neighbourhoods were exported to `noetsele_boundaries.gpkg`, then dissolved into one AOI (`noetsele_aoi.gpkg`). The original neighbourhood polygons were retained for statistical comparisons.
+
+#### Step 2 – Select the building inventory (completed)
+
+Six 3DBAG tiles were downloaded in CityJSON and GeoPackage formats: 8-848-712, 8-848-720, 9-856-712, 9-856-716, 9-856-720 and 9-860-712. The GeoPackage `pand` layers were processed using [01_extract_buildings.py](code/01_extract_buildings.py) in QGIS. Buildings were selected when a representative point within the footprint intersects the AOI. Complete footprints were retained, avoiding clipping at the boundary, and BAG identifiers were deduplicated. A total of 2,332 unique building footprints were extracted; no duplicated IDs were encountered. The output is `noetsele_buildings.gpkg`.
+
+| 3DBAG tile | Selected buildings |
+| --- | ---: |
+| 8-848-712 | 262 |
+| 8-848-720 | 123 |
+| 9-856-712 | 518 |
+| 9-856-716 | 1,353 |
+| 9-856-720 | 62 |
+| 9-860-712 | 14 |
+| **Total** | **2,332** |
+
+![Selected building footprints in Noetsele](media/screenshots/01_building_selections.png)
+
+#### Step 3 – Extract roof geometry metrics (completed)
+
+[02_extract_roof_planes.py](code/02_extract_roof_planes.py) decodes the CityJSON vertex transformation, matches selected buildings by BAG ID and processes LoD 2.2 roof surfaces. Polygon area is obtained from the 3D oriented area vector with interior holes subtracted; the surface normal determines slope and grid-north azimuth. Flat faces have no intrinsic azimuth. The script flags nonplanar and invalid geometry and records roof coverage per building.
+
+The first execution failed because at least one file named `.gz` actually contained uncompressed JSON. The script was corrected to detect gzip compression from the file's byte signature. The subsequent execution produced 7,092 valid extracted roof faces for all 2,332 selected buildings, with zero skipped invalid faces and zero faces flagged as nonplanar by its checks. The sum of reported surface areas is 207,230.76 m² (all building uses combined); 1,968 faces have a slope of at most 5°. These are geometric measurements, not solar suitability results or an independent validation of reconstruction accuracy.
+
+Outputs: `noetsele_roof_planes.csv` and `noetsele_roof_coverage.csv`.
+
+#### Step 4 – Link residential building and dwelling attributes (completed)
+
+[03_download_bag_data.py](code/03_download_bag_data.py) requests both BAG pand and verblijfsobject features from the PDOK OGC API. The query bbox is the selected building inventory extent plus 100 m, converted to WGS84. Pagination follows next links. The download returned 6,570 pand features and 5,395 verblijfsobject features. These raw files are kept locally, outside the public repository.
+
+[04_link_bag_dwellings.py](code/04_link_bag_dwellings.py) links BAG building IDs and relation identifiers to the 3DBAG inventory. Dwelling counts are based on unique active verblijfsobject records with woonfunctie. All 2,332 selected building IDs matched BAG. The 1,497 unique active residential objects are linked to 1,327 buildings with residential or mixed use. One dwelling was linked to multiple buildings and is assigned once (to the lowest selected BAG ID) for demand accounting; this allocation is provisional.
+
+| Building classification | Count |
+| --- | ---: |
+| Residential | 1,315 |
+| Mixed residential | 12 |
+| Non-residential | 86 |
+| No verblijfsobject | 916 |
+| Unknown / unresolved | 3 |
+| **Total** | **2,332** |
+
+The CBS 2026 buurtkaart household counts are 995 and 465 (1,460 households). This is only a plausibility check, because households and dwellings differ. A secondary comparison to published CBS 2025 dwelling-stock figures (1,025 + 473 = 1,498) differs from the model by one dwelling; the different reference dates and secondary source mean this is not proof of complete coverage. Confirm against a primary CBS extract before final submission. See [references](#references).
+
+Output: `noetsele_building_use.csv`. No address fields or private household measurements are published.
+
+#### Step 5 – Rooftop PV capacity screening (script prepared; execution pending)
+
+[05_estimate_pv_capacity.py](code/05_estimate_pv_capacity.py) is prepared to combine roof metrics and residential classifications. It uses a provisional 450 Wp panel with 2 m² area, usable roof fractions of 65% for sloped and 45% for nearly flat roofs, and a 15° south-facing mounting assumption for flat roofs. It excludes steep (>60°), steeply north-facing (north ±45°, slope ≥15°), too-small or unsuitable-quality surfaces and non-residential/unknown buildings. The script uses an ellipsoidal bearing to correct RD grid azimuth to geographic north. The usable area is divided by panel area and rounded down per roof face. These are screening assumptions, not an actual panel layout, structural assessment, shading model or evidence of installed PV. Output and sensitivity checks remain pending.
+
+#### Further processing (planned)
+
+Annual PV generation modelling, weather-based short-term forecasts, electricity demand profiles, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
 
 ### Visualization
 
-_Your answer here._
+The current QGIS project displays the selected AOI and building footprints. The analytical model uses LoD 2.2 roof geometry, but a working interactive 3D visualisation has not yet been delivered. The proposed CesiumJS dashboard will be updated as the implementation progresses.
 
 ### How to reproduce
 
-List the software versions and the steps or commands to run. Refer to the files in [`code/`](code/) or [`models/`](models/).
-
-_Your answer here._
+- Software used so far: QGIS (record exact version from Help → About), bundled Python 3.12 (shown in the QGIS traceback), GitHub Desktop (record version if needed).
+- Clone this repository and open [Noetsele.qgz](models/qgis/Noetsele.qgz).
+- Use the source links in [data/README.md](data/README.md) to obtain the original CBS, 3DBAG and BAG datasets. Keep large originals and raw address records outside the public repository.
+- Open the QGIS Python Console editor and run scripts 01–04 in order, following the [code README](code/README.md). Scripts do not intentionally overwrite existing outputs; if reproducing, work on a copy or move previous output files aside.
+- The existing GeoPackages and CSVs are already available as intermediate results. Script 05 is prepared but not yet verified.
 
 ## Results
 
 ### Screenshots
 
-Save your images in `media/screenshots/`.
-
-<!-- Uncomment and update this line for each screenshot:
-![Description of the screenshot](media/screenshots/overview.png)
--->
+The building selection screenshot is embedded in Step 2. Additional evidence to collect: a clean map of the AOI and building selection, roof metric table or thematic map, BAG dwelling classification map or summary, PV capacity map, and later the live forecast and final dashboard. Capture screenshots as each stage is verified, rather than at the end. Include attribution on maps: CBS and Kadaster; © 3DBAG by tudelft3d and 3DGI ([licence](https://docs.3dbag.nl/en/copyright/)).
 
 ### Video of the final visualization
 
-**Video:** _link to `media/video/your-video.mp4` or to the hosted video_
+**Video:** _Pending final demonstration._
 
 ### Model files or code
 
-**Delivered in:** _`code/`, `models/` or both, with a short description of the main files_
+**Delivered in:** [code/](code/) and [models/](models/). Intermediate results are in [data/processed/](data/processed/). The 3D dashboard and provided service are pending.
 
-**Live demo (optional):** _URL_
+**Live demo (optional):** _Pending._
 
 ## Questions
 
 ### 1. Why was this method selected?
 
-Write a motivation based on a comparison with other methods.
-
-_Your answer here._
+QGIS, Python and CityJSON provide a reproducible workflow for selecting buildings and deriving true 3D roof metrics. Unlike a manual workflow in Blender or Twinmotion, the scripts preserve BAG identifiers and allow calculations to be repeated for many buildings. The original WFS approach was replaced by a downloaded CBS GeoPackage after connection/query errors. This is a practical fallback, not a change to the project objective. A complete assessment of alternatives will follow after the dashboard is implemented.
 
 ### 2. What LOD will be reached, and why?
 
-_Your answer here._
+LoD 2.2 is used for roof analysis, as sloping roof faces are necessary for calculating orientation, surface area and slope. LoD 1.2 provides a simpler extruded representation and is less suitable for this purpose. The final visualisation must demonstrate that detail is useful for answering the energy planning questions rather than merely decorative.
 
 ### 3. What sensor information can be integrated into your 3D model to call it a Digital Twin model?
 
-Provide examples and link each one to a concrete application.
+| Sensor or data stream | What it measures | Concrete application | Status |
+| --- | --- | --- | --- |
+| Weather forecast | Predicted irradiance and temperature | 24-hour PV generation forecast | Planned |
+| Home Assistant P1 and PV data | Reference dwelling grid electricity and PV generation | Model calibration/validation; not representative of all Noetsele homes | Planned |
+| CBS electricity statistics | Aggregated electricity delivery | Annual demand scaling, with assumptions about behind-the-meter solar use | Planned |
 
-| Sensor or data stream | What it measures | Concrete application |
-| --- | --- | --- |
-| _Sensor_ | _Your answer here._ | _Your answer here._ |
+### 4. What services, standards and applications are possible?
 
-### 4. What are the possible applications for the model you have created?
-
-A demonstration or a link to the literature would be a plus.
-
-_Your answer here._
+CityJSON preserves the 3D geometry and roof semantics; GeoPackage stores metric spatial results; the BAG OGC API Features service was consumed to obtain building and dwelling records. The planned own FastAPI REST/JSON service will publish building, forecast and scenario results for other applications. A consumed service alone does not meet the final requirement to provide a service; the own service has not yet been implemented. Potential applications include identifying candidate roofs and comparing neighbourhood energy balance under different PV adoption assumptions.
 
 ### 5. Who can be a logical user of your model?
 
-_Your answer here._
+A municipal energy-transition policy officer is the primary target user; local residents/cooperatives and the grid operator are secondary users. See the midterm for the proposed stakeholder needs. No stakeholder interviews have been conducted.
 
 ### 6. If you had more time, what would your next steps be to improve your 3D model?
 
-_Your answer here._
+_Pending final evaluation._ Potential improvements include detailed shadow modelling, validation with additional measured households, and more precise panel placement; these are not yet completed.
+
+## How did I use AI? (working notes)
+
+ChatGPT was used as a programming and documentation assistant to draft PyQGIS/Python scripts, explain QGIS steps and help troubleshoot errors. The student ran the scripts on the local data, checked the output and committed the resulting files. Example: the roof reader originally assumed that the .gz filename guaranteed compression. A `BadGzipFile: Not a gzipped file (b'{"')` traceback showed the assumption was false. The revised script checks the file signature, after which the student reported valid roof outputs for all selected buildings. These notes describe observed use; further critical evaluation will be added before submission.
 
 ## References
 
-_List the literature, tools and data you cited._
-
-_Use APA citation style and include doi where possible._
+- CBS. (2026). [Wijk- en buurtkaart 2026, versie 1](https://www.cbs.nl/nl-nl/dossier/nederland-regionaal/geografische-data/wijk-en-buurtkaart-2026).
+- 3DBAG. (2025). [3DBAG downloads and documentation](https://3dbag.nl/en/download); [copyright and licence](https://docs.3dbag.nl/en/copyright/).
+- Peters, R., Dukai, B., Vitalis, S., van Liempt, J., & Stoter, J. (2022). Automated 3D reconstruction of LoD2 and LoD1 models for all 10 million buildings of the Netherlands. *Photogrammetric Engineering & Remote Sensing, 88*(3), 165–170. https://doi.org/10.14358/PERS.21-00032R2
+- PDOK/Kadaster. (2026). [BAG OGC API Features](https://api.pdok.nl/kadaster/bag/ogc/v2).
+- CityJSON. [Specification](https://www.cityjson.org/specs/).
+- Secondary plausibility check (CBS 2025 figures): [AlleCijfers, Noetsele I](https://allecijfers.nl/buurt/noetsele-i-hellendoorn/) and [GeoMap, Nijverdal West](https://geomap.nl/wijk/wk016303/). Replace or supplement these with the primary CBS data before final submission.

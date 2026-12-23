@@ -1,7 +1,9 @@
 # Model Files
 
-Put your 3D model files here (e.g. `.glb`, `.gltf`, `.obj`, CityJSON, `.blend`). Describe each file, and link to it if it is too large for GitHub.
-
 | File or link | Format | LOD | Software needed to open it |
 | --- | --- | --- | --- |
-| _filename_ | _Your answer here._ | _Your answer here._ | _Your answer here._ |
+| [qgis/Noetsele.qgz](qgis/Noetsele.qgz) | QGIS project | 2D study area and footprints | QGIS |
+| [../data/processed/noetsele_buildings.gpkg](../data/processed/noetsele_buildings.gpkg) | GeoPackage | 2D building footprints, linked to LoD 2.2 source | QGIS |
+| Six 3DBAG CityJSON tiles; see [data source inventory](../data/README.md) | CityJSON | LoD 2.2 roof-resolved source geometry | CityJSON viewer / Python | 
+
+The current 3D analysis uses the CityJSON source geometry. Interactive 3D model publication is planned and not yet delivered. Raw tile downloads are retained locally and can be obtained from the documented source.

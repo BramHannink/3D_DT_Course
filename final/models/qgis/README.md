@@ -1,13 +1,13 @@
 # Noetsele QGIS workspace
 
-Save the QGIS project in this folder as `Noetsele.qgz`.
+Open [Noetsele.qgz](Noetsele.qgz).
 
-- Project CRS: Amersfoort / RD New (EPSG:28992), for metric spatial analysis.
-- Intended study area: Noetsele I and Noetsele II en III, Nijverdal; pilot of approximately 100 dwellings before scaling up. Verify official boundaries and document the selected pilot.
-- Original datasets: `../../data/raw/`.
+- Project CRS: Amersfoort / RD New (EPSG:28992).
+- Study area: Noetsele I and Noetsele II en III, Nijverdal.
 - Derived spatial datasets: `../../data/processed/`.
-- Use relative layer paths so other users can reopen the project. Document data sources, dates, licenses and any required downloads in `../../data/README.md`.
-- Keep private household data, credentials and restricted or oversized input files outside the public repository. Commit only files that may be shared.
-- Save screenshots of completed processing steps in `../../media/screenshots/`.
+- Original CBS, 3DBAG and BAG datasets are stored locally; see [data inventory](../../data/README.md) for links and instructions.
+- Use relative layer paths and remove temporary/external raw layers before committing the project.
+- Keep private household data, credentials and raw address exports outside the public repository.
+- Save screenshots of verified results in `../../media/screenshots/`.
 
-Status: project workspace prepared; no spatial datasets or QGIS project have been created yet.
+Status (23 December 2026): AOI and 2,332 building footprints created and committed. Roof geometry and BAG use attributes were derived in CSV files. PV screening script is prepared and pending execution.
