@@ -10,4 +10,4 @@ Open [Noetsele.qgz](Noetsele.qgz).
 - Keep private household data, credentials and raw address exports outside the public repository.
 - Save screenshots of verified results in `../../media/screenshots/`.
 
-Status (23 December 2026): AOI and 2,332 building footprints created and committed. Roof geometry and BAG use attributes were derived in CSV files. PV screening script is prepared and pending execution.
+Status (24 December 2026): AOI and 2,332 building footprints created and committed. Roof geometry and BAG use attributes were derived in CSV files. PV screening and thematic map completed and committed.

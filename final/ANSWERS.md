@@ -68,31 +68,58 @@ The CBS 2026 buurtkaart household counts are 995 and 465 (1,460 households). Thi
 
 Output: `noetsele_building_use.csv`. No address fields or private household measurements are published.
 
-#### Step 5 – Rooftop PV capacity screening (script prepared; execution pending)
+#### Step 5 – Rooftop PV capacity screening (completed)
 
-[05_estimate_pv_capacity.py](code/05_estimate_pv_capacity.py) is prepared to combine roof metrics and residential classifications. It uses a provisional 450 Wp panel with 2 m² area, usable roof fractions of 65% for sloped and 45% for nearly flat roofs, and a 15° south-facing mounting assumption for flat roofs. It excludes steep (>60°), steeply north-facing (north ±45°, slope ≥15°), too-small or unsuitable-quality surfaces and non-residential/unknown buildings. The script uses an ellipsoidal bearing to correct RD grid azimuth to geographic north. The usable area is divided by panel area and rounded down per roof face. These are screening assumptions, not an actual panel layout, structural assessment, shading model or evidence of installed PV. Output and sensitivity checks remain pending.
+[05_estimate_pv_capacity.py](code/05_estimate_pv_capacity.py) combines roof metrics and residential classifications. It uses a provisional 450 Wp panel with 2 m² area, usable roof fractions of 65% for sloped and 45% for nearly flat roofs, and a 15° south-facing mounting assumption for flat roofs. It excludes steep (>60°), steeply north-facing (north ±45°, slope ≥15°), too-small or unsuitable-quality surfaces and non-residential/unknown buildings. The script uses an ellipsoidal bearing to correct RD grid azimuth to geographic north. The usable area is divided by panel area and rounded down per roof face. These are screening assumptions, not an actual panel layout, structural assessment, shading model or evidence of installed PV. The script ran successfully on 24 December 2026; the grid-to-true-north correction ranged from 0.8374° to 0.8562°. Sensitivity checks remain pending.
+
+| Indicator | Result |
+| --- | ---: |
+| Roof area of residential/mixed buildings | 163,119.3 m² |
+| Estimated usable surface | 79,890.0 m² |
+| Eligible roof faces | 4,374 |
+| Excluded north-facing faces | 791 |
+| Excluded small faces | 243 |
+| Excluded steep faces | 55 |
+| Excluded building-use faces | 1,629 |
+| Residential/mixed buildings with positive modelled capacity | 1,327 |
+| Maximum estimated panel count | 37,792 |
+| Maximum estimated installed capacity | 17,006.4 kWp |
+
+The capacity and panel totals were also independently summed from the committed building output. All residential/mixed buildings have positive screening capacity under the chosen assumptions. This is not a guarantee of installation feasibility.
+
+#### Step 6 – PV capacity map (completed)
+
+[06_create_pv_map.py](code/06_create_pv_map.py) joins the screened capacity table to building footprints by BAG ID and applies a categorical map style. The 2D map distinguishes capacity bands, unknown use and non-residential buildings, and provides a visual check of the spatial distribution. The resulting GeoPackage is `noetsele_pv_map.gpkg`.
+
+![Estimated rooftop PV capacity (kWp)](media/screenshots/04_solar_potential.png)
+
+*Modelled screening capacity, not installed PV. Data: CBS and Kadaster; © 3DBAG by tudelft3d and 3DGI ([licence](https://docs.3dbag.nl/en/copyright/)).*
+
+#### Step 7 – Annual PV generation (script prepared; execution pending)
+
+The [PVGIS hourly script](code/07_model_pvgis_generation.py) groups eligible panel orientations into 15° inclination and 45° azimuth bins. At the centre of the district, it requests a 1 kWp hourly PV profile per group from PVGIS 5.3 (SARAH3, 2023, crystalline silicon, 14% system losses, free-standing mounting approximation, terrain horizon enabled). It scales each normalized profile by the modelled capacity and checks that summed hourly generation equals the sum of annual building estimates. The 2023 weather year is a historical scenario, not a long-term average or forecast. Hourly PVGIS powers are treated as representative over each one-hour UTC interval; finer time resolution and site-specific shading are not modelled. Raw API responses are cached outside Git; processing is not yet verified.
 
 #### Further processing (planned)
 
-Annual PV generation modelling, weather-based short-term forecasts, electricity demand profiles, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
+Annual PV generation execution, weather-based short-term forecasts, electricity demand profiles, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
 
 ### Visualization
 
-The current QGIS project displays the selected AOI and building footprints. The analytical model uses LoD 2.2 roof geometry, but a working interactive 3D visualisation has not yet been delivered. The proposed CesiumJS dashboard will be updated as the implementation progresses.
+The current QGIS project displays the selected AOI, building footprints and the estimated PV capacity map. The analytical model uses LoD 2.2 roof geometry, but a working interactive 3D visualisation has not yet been delivered. The proposed CesiumJS dashboard will be updated as the implementation progresses.
 
 ### How to reproduce
 
 - Software used so far: QGIS (record exact version from Help → About), bundled Python 3.12 (shown in the QGIS traceback), GitHub Desktop (record version if needed).
 - Clone this repository and open [Noetsele.qgz](models/qgis/Noetsele.qgz).
 - Use the source links in [data/README.md](data/README.md) to obtain the original CBS, 3DBAG and BAG datasets. Keep large originals and raw address records outside the public repository.
-- Open the QGIS Python Console editor and run scripts 01–04 in order, following the [code README](code/README.md). Scripts do not intentionally overwrite existing outputs; if reproducing, work on a copy or move previous output files aside.
-- The existing GeoPackages and CSVs are already available as intermediate results. Script 05 is prepared but not yet verified.
+- Open the QGIS Python Console editor and run scripts 01–06 in order, following the [code README](code/README.md). Scripts do not intentionally overwrite existing outputs; if reproducing, work on a copy or move previous output files aside.
+- The existing GeoPackages and CSVs are already available as intermediate results. Run script 07 separately in a Python terminal (see [code README](code/README.md)); its results are pending.
 
 ## Results
 
 ### Screenshots
 
-The building selection screenshot is embedded in Step 2. Additional evidence to collect: a clean map of the AOI and building selection, roof metric table or thematic map, BAG dwelling classification map or summary, PV capacity map, and later the live forecast and final dashboard. Capture screenshots as each stage is verified, rather than at the end. Include attribution on maps: CBS and Kadaster; © 3DBAG by tudelft3d and 3DGI ([licence](https://docs.3dbag.nl/en/copyright/)).
+The building selection screenshot is embedded in Step 2. Additional evidence to collect: a clean map of the AOI and building selection, roof metric table or thematic map, BAG dwelling classification map or summary, and later the live forecast and final dashboard. Capture screenshots as each stage is verified, rather than at the end. Include attribution on maps: CBS and Kadaster; © 3DBAG by tudelft3d and 3DGI ([licence](https://docs.3dbag.nl/en/copyright/)).
 
 ### Video of the final visualization
 
@@ -144,5 +171,6 @@ ChatGPT was used as a programming and documentation assistant to draft PyQGIS/Py
 - 3DBAG. (2025). [3DBAG downloads and documentation](https://3dbag.nl/en/download); [copyright and licence](https://docs.3dbag.nl/en/copyright/).
 - Peters, R., Dukai, B., Vitalis, S., van Liempt, J., & Stoter, J. (2022). Automated 3D reconstruction of LoD2 and LoD1 models for all 10 million buildings of the Netherlands. *Photogrammetric Engineering & Remote Sensing, 88*(3), 165–170. https://doi.org/10.14358/PERS.21-00032R2
 - PDOK/Kadaster. (2026). [BAG OGC API Features](https://api.pdok.nl/kadaster/bag/ogc/v2).
+- European Commission, Joint Research Centre. [PVGIS 5.3 API documentation](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en).
 - CityJSON. [Specification](https://www.cityjson.org/specs/).
 - Secondary plausibility check (CBS 2025 figures): [AlleCijfers, Noetsele I](https://allecijfers.nl/buurt/noetsele-i-hellendoorn/) and [GeoMap, Nijverdal West](https://geomap.nl/wijk/wk016303/). Replace or supplement these with the primary CBS data before final submission.

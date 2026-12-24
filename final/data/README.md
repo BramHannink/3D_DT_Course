@@ -1,6 +1,6 @@
 # Data Sources
 
-Source inventory (working version, 23 December 2026). Retain original data locally outside the public repository where large or unnecessary to publish. The processed results are in `processed/`. Dates are the reported project-processing date, not necessarily source reference dates.
+Source inventory (working version, 24 December 2026). Retain original data locally outside the public repository where large or unnecessary to publish. The processed results are in `processed/`. Dates are the reported project-processing date, not necessarily source reference dates.
 
 | Dataset | Description | Provider | Open source or proprietary | Licence / sharing | Link or location | Date accessed |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -23,6 +23,10 @@ Source inventory (working version, 23 December 2026). Retain original data local
 | `noetsele_roof_planes.csv` | 7,092 roof faces, calculated area, slope, grid azimuth and quality | Committed |
 | `noetsele_roof_coverage.csv` | Per-building roof geometry coverage check | Committed |
 | `noetsele_building_use.csv` | BAG linkage and dwelling counts per building (no address fields) | Committed |
-| `noetsele_pv_roofs.csv`, `noetsele_pv_buildings.csv` | Indicative residential PV capacity screening | Script prepared; outputs pending validation |
+| `noetsele_pv_roofs.csv`, `noetsele_pv_buildings.csv` | Indicative residential PV capacity screening | Committed |
 
-Planned sources (not yet downloaded/integrated): PVGIS historical solar resource, Open-Meteo forecast, CBS electricity statistics and private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
+| `noetsele_pv_map.gpkg` | Building footprints joined with capacity indicators | Committed |
+
+PVGIS historical solar resource: [PVGIS API v5.3](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en), SARAH3, year 2023. Script 07 is prepared; raw responses will be cached outside Git. Record access date and reuse terms after execution.
+
+Planned sources (not yet downloaded/integrated): Open-Meteo forecast, CBS electricity statistics and private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
