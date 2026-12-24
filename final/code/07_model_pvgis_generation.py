@@ -12,6 +12,9 @@ import csv
 import hashlib
 import json
 import math
+import os
+import ssl
+import subprocess
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -30,6 +33,7 @@ LOSS_PERCENT = 14
 TILT_STEP = 15
 AZ_STEP = 45
 EXPECTED_HOURS = 8760
+_USE_WINDOWS_CURL = False
 
 
 def read_csv(path):
@@ -74,6 +78,49 @@ def parse_profile(payload):
     return [result[h] for h in hours]
 
 
+def fetch_json(req):
+    """Use verified HTTPS; fall back to Windows system curl on CA errors."""
+    global _USE_WINDOWS_CURL
+    curl = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
+    if not _USE_WINDOWS_CURL:
+        try:
+            with urlopen(req, timeout=90) as response:
+                return json.load(response)
+        except URLError as exc:
+            if not isinstance(exc.reason, ssl.SSLCertVerificationError):
+                raise
+            if os.name != "nt" or not curl.is_file():
+                raise RuntimeError(
+                    "PVGIS certificate verification failed. Repair Python's "
+                    "trusted CA store; do not disable certificate checks."
+                ) from exc
+            print("  Python CA verification failed; trying Windows system curl "
+                  "(HTTPS verification remains enabled).", flush=True)
+            _USE_WINDOWS_CURL = True
+
+    # -q disables user curl configuration; use only the system executable.
+    # Do NOT use --insecure or disable TLS verification.
+    env = os.environ.copy()
+    for key in ("CURL_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR"):
+        env.pop(key, None)
+    try:
+        result = subprocess.run(
+            [str(curl), "-q", "--proto", "=https", "--fail", "--silent",
+             "--show-error", "--connect-timeout", "20", "--max-time", "90",
+             "--retry", "2", "--retry-max-time", "120",
+             "--header", "Accept: application/json",
+             "--user-agent", "Noetsele-UT-student-prototype/1.0", req.full_url],
+            capture_output=True, timeout=220, env=env, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"Windows curl request failed: {exc}") from exc
+    if result.returncode:
+        detail = result.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"PVGIS Windows curl failed (exit {result.returncode}): {detail}"
+        )
+    return json.loads(result.stdout)
+
+
 def get_profile(g, cache):
     query = urlencode(params(g))
     signature = hashlib.sha256(query.encode()).hexdigest()[:12]
@@ -86,8 +133,7 @@ def get_profile(g, cache):
                                 "User-Agent": "Noetsele-UT-student-prototype/1.0"})
     for attempt in range(3):
         try:
-            with urlopen(req, timeout=90) as response:
-                data = json.load(response)
+            data = fetch_json(req)
             profile = parse_profile(data)
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
