@@ -20,7 +20,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 API = "https://re.jrc.ec.europa.eu/api/v5_3/seriescalc"
@@ -106,19 +106,44 @@ def fetch_json(req):
     try:
         result = subprocess.run(
             [str(curl), "-q", "--proto", "=https", "--fail", "--silent",
-             "--show-error", "--connect-timeout", "20", "--max-time", "90",
+             "--show-error", "--location", "--max-redirs", "5",
+             "--proto-redir", "=https", "--compressed",
+             "--connect-timeout", "20", "--max-time", "90",
              "--retry", "2", "--retry-max-time", "120",
              "--header", "Accept: application/json",
-             "--user-agent", "Noetsele-UT-student-prototype/1.0", req.full_url],
+             "--user-agent", "Noetsele-UT-student-prototype/1.0",
+             "--write-out", "%{stderr}\nPVGIS_HTTP:%{http_code}\t%{content_type}\t"
+             "%{num_redirects}\t%{url_effective}\n", req.full_url],
             capture_output=True, timeout=220, env=env, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"Windows curl request failed: {exc}") from exc
+    stderr = result.stderr.decode("utf-8", errors="replace")
+    errors, marker, metadata = stderr.rpartition("PVGIS_HTTP:")
+    diagnostic = f"response bytes={len(result.stdout)}"
+    if marker:
+        fields = metadata.rstrip("\r\n").split("\t", 3)
+        if len(fields) == 4:
+            status, content_type, redirects, effective_url = fields
+            diagnostic = (
+                f"HTTP {status}, content-type={content_type or 'unknown'}, "
+                f"redirects={redirects}, host={urlsplit(effective_url).hostname}, "
+                f"{diagnostic}"
+            )
     if result.returncode:
-        detail = result.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(
-            f"PVGIS Windows curl failed (exit {result.returncode}): {detail}"
+            f"PVGIS Windows curl failed (exit {result.returncode}): "
+            f"{diagnostic}; {errors.strip() if marker else stderr.strip()}"
         )
-    return json.loads(result.stdout)
+    try:
+        return json.loads(result.stdout)
+    except (ValueError, UnicodeError) as exc:
+        body = result.stdout.lstrip()
+        kind = "empty body" if not body else (
+            "HTML/XML-like body" if body.startswith(b"<") else "non-JSON body")
+        raise RuntimeError(
+            f"PVGIS did not return valid JSON: {diagnostic}; {kind}. "
+            "Check service availability or network filtering."
+        ) from exc
 
 
 def get_profile(g, cache):
