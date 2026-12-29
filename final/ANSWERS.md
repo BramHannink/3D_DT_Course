@@ -2,7 +2,7 @@
 
 **Student name:** Bram Hannink  
 **Date:** _Submission date to be completed_  
-**Working version:** 23 December 2026  
+**Working version:** 29 December 2026  
 **Project:** Predictive Neighbourhood Energy Digital Twin – Noetsele, Nijverdal
 
 > Work in progress. This document distinguishes completed processing from planned modelling and visualisation. The original midterm plan is in [midterm/ANSWERS.md](../midterm/ANSWERS.md).
@@ -17,7 +17,7 @@
 
 ### Data
 
-The completed steps use the CBS Wijk- en Buurtkaart 2026 version 1 (study area), 3DBAG v2025.09.03 (building geometries and roof surfaces), and PDOK BAG OGC API Features v2 (building and dwelling attributes). See [data/README.md](data/README.md) for precise sources, licences, access dates and derived files. Weather, PVGIS and private household energy data are planned, not integrated at this stage.
+The completed steps use the CBS Wijk- en Buurtkaart 2026 version 1 (study area), 3DBAG v2025.09.03 (building geometries and roof surfaces), and PDOK BAG OGC API Features v2 (building and dwelling attributes). See [data/README.md](data/README.md) for precise sources, licences, access dates and derived files. CBS 2023 electricity delivery benchmarks and the 2023 standard electricity profile have now been obtained for the demand model; execution on the district is pending. Weather, PVGIS and private household energy data are not yet integrated.
 
 ### Processing and modelling
 
@@ -97,11 +97,17 @@ The capacity and panel totals were also independently summed from the committed 
 
 #### Step 7 – Annual PV generation (script prepared; execution pending)
 
-The [PVGIS hourly script](code/07_model_pvgis_generation.py) groups eligible panel orientations into 15° inclination and 45° azimuth bins. At the centre of the district, it requests a 1 kWp hourly PV profile per group from PVGIS 5.3 (SARAH3, 2023, crystalline silicon, 14% system losses, free-standing mounting approximation, terrain horizon enabled). It scales each normalized profile by the modelled capacity and checks that summed hourly generation equals the sum of annual building estimates. The 2023 weather year is a historical scenario, not a long-term average or forecast. Hourly PVGIS powers are treated as representative over each one-hour UTC interval; finer time resolution and site-specific shading are not modelled. Raw API responses are cached outside Git; processing is not yet verified.
+The [PVGIS hourly script](code/07_model_pvgis_generation.py) groups eligible panel orientations into 15° inclination and 45° azimuth bins. At the centre of the district, it requests a 1 kWp hourly PV profile per group from PVGIS 5.3 (SARAH3, 2023, crystalline silicon, 14% system losses, free-standing mounting approximation, terrain horizon enabled). It scales each normalized profile by the modelled capacity and checks that summed hourly generation equals the sum of annual building estimates. The 2023 weather year is a historical scenario, not a long-term average or forecast. Hourly PVGIS powers are treated as representative over each one-hour UTC interval; finer time resolution and site-specific shading are not modelled. Raw API responses are cached outside Git; processing is not yet verified. Execution attempts encountered certificate and non-JSON response errors. JRC announced a service interruption from 23 December 2026 through 3 January 2027, with expected resumption on 4 January; this likely explains the non-JSON response. Demand modelling proceeds independently.
+
+#### Step 8 – Residential electricity demand (script prepared; full execution pending)
+
+CBS table 85999NED (2023, all dwelling types) provides mean annual grid delivery of 2,710 kWh per dwelling in Noetsele I and 3,550 kWh in Noetsele II en III; corresponding mean net deliveries are 1,840 and 1,980 kWh. These means were transcribed from the filtered StatLine table. Grid delivery excludes directly self-consumed PV and is not end-use demand; net delivery additionally reflects export and is floored at zero per connection. The two averages cannot establish exact PV self-consumption or export.
+
+[08_model_electricity_demand.py](code/08_model_electricity_demand.py) assigns each building to one of the two neighbourhood polygons using its footprint representative point and counts only allocated dwellings to avoid double counting. It applies the corresponding CBS mean grid delivery and scales the shared 2023 E1A standard profile (Energiedatawijzer, v1.02). The supplied quarter-hour profile has been successfully parsed into 8,760 normalized UTC hourly fractions; the final UTC hour uses a flagged cyclic proxy to preserve annual totals. E1A is a reference allocation shape based on a weighted mix of small-connection categories, not measured 2023 load for Noetsele. The gross demand sensitivity scenarios use 0%, 20%, and 40% illustrative uplifts above annual grid delivery for self-consumed PV, with 20% as a provisional central scenario. These choices are uncalibrated; they do not represent confidence bounds. Dwelling stock/reference-year differences, non-residential demand and collective loads are not modelled. Spatial assignment was tested on a synthetic QGIS fixture; the full local district run and numerical results are pending.
 
 #### Further processing (planned)
 
-Annual PV generation execution, weather-based short-term forecasts, electricity demand profiles, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
+Annual PV generation and residential demand execution, weather-based short-term forecasts, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
 
 ### Visualization
 
