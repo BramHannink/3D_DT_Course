@@ -10,11 +10,14 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [04_link_bag_dwellings.py](04_link_bag_dwellings.py) | Building inventory and local BAG exports | noetsele_building_use.csv | Executed successfully |
 | [05_estimate_pv_capacity.py](05_estimate_pv_capacity.py) | Roof metrics, BAG use and building footprints | noetsele_pv_roofs.csv; noetsele_pv_buildings.csv | Executed successfully |
 | [06_create_pv_map.py](06_create_pv_map.py) | Building footprints and PV capacity results | noetsele_pv_map.gpkg | Executed successfully |
-| [07_model_pvgis_generation.py](07_model_pvgis_generation.py) | PV roof/building capacity and PVGIS 5.3 API | 2023 hourly profiles, capacity groups, annual building yields and district hourly generation | Prepared; not yet execution-verified |
+| [07_model_pvgis_generation.py](07_model_pvgis_generation.py) | PV roof/building capacity and PVGIS 5.3 API | 2023 hourly profiles, capacity groups, annual building yields and district hourly generation | Prepared; PVGIS maintenance until 2027-01-03; execution pending |
+| [08_model_electricity_demand.py](08_model_electricity_demand.py) | Building inventory, neighbourhoods, dwelling counts, CBS 2023 benchmarks, E1A 2023 v1.02 CSV | Annual building and neighbourhood scenarios; 8,760 UTC hourly fractions and district demand estimates | Profile parsing tested on original CSV; QGIS spatial join tested with fixture; full local execution pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
 Run script 07 in a terminal **outside QGIS** to keep the progress output visible. From the repository root, use `python -u final/code/07_model_pvgis_generation.py` (or the absolute path to the Python interpreter bundled with QGIS). Raw PVGIS responses are cached under `~/Noetsele_PVGIS_cache`; reruns reuse valid cached responses. No third-party Python packages are needed for this script.
+
+Run script 08 in the QGIS Python Console editor with `Noetsele.qgz` open; select the original `profielen elektriciteit 2023 versie 1.02.csv` when prompted. This can be executed before script 07. The three output CSVs are described in [data README](../data/README.md).
 
 ## Next implementation stages
 
