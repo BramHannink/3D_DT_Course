@@ -1,0 +1,3 @@
+neighbourhood,allocated_dwelling_count,cbs_mean_grid_delivery_kwh,cbs_mean_net_grid_delivery_kwh,grid_delivery_reference_kwh,demand_low_kwh,demand_central_kwh,demand_high_kwh
+Noetsele I,1026,2710.0,1840.0,2780460.0,2780460.0,3336552.0,3892644.0
+Noetsele II en III,471,3550.0,1980.0,1672050.0,1672050.0,2006460.0,2340870.0
