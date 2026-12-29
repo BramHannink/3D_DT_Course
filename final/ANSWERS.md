@@ -17,7 +17,7 @@
 
 ### Data
 
-The completed steps use the CBS Wijk- en Buurtkaart 2026 version 1 (study area), 3DBAG v2025.09.03 (building geometries and roof surfaces), and PDOK BAG OGC API Features v2 (building and dwelling attributes). See [data/README.md](data/README.md) for precise sources, licences, access dates and derived files. CBS 2023 electricity delivery benchmarks and the 2023 standard electricity profile have now been obtained for the demand model; execution on the district is pending. Weather, PVGIS and private household energy data are not yet integrated.
+The completed steps use the CBS Wijk- en Buurtkaart 2026 version 1 (study area), 3DBAG v2025.09.03 (building geometries and roof surfaces), and PDOK BAG OGC API Features v2 (building and dwelling attributes). See [data/README.md](data/README.md) for precise sources, licences, access dates and derived files. CBS 2023 electricity delivery benchmarks and the 2023 standard electricity profile have been integrated into the district demand scenario model. Weather, PVGIS and private household energy data are not yet integrated.
 
 ### Processing and modelling
 
@@ -99,15 +99,35 @@ The capacity and panel totals were also independently summed from the committed 
 
 The [PVGIS hourly script](code/07_model_pvgis_generation.py) groups eligible panel orientations into 15° inclination and 45° azimuth bins. At the centre of the district, it requests a 1 kWp hourly PV profile per group from PVGIS 5.3 (SARAH3, 2023, crystalline silicon, 14% system losses, free-standing mounting approximation, terrain horizon enabled). It scales each normalized profile by the modelled capacity and checks that summed hourly generation equals the sum of annual building estimates. The 2023 weather year is a historical scenario, not a long-term average or forecast. Hourly PVGIS powers are treated as representative over each one-hour UTC interval; finer time resolution and site-specific shading are not modelled. Raw API responses are cached outside Git; processing is not yet verified. Execution attempts encountered certificate and non-JSON response errors. JRC announced a service interruption from 23 December 2026 through 3 January 2027, with expected resumption on 4 January; this likely explains the non-JSON response. Demand modelling proceeds independently.
 
-#### Step 8 – Residential electricity demand (script prepared; full execution pending)
+#### Step 8 – Residential electricity demand (completed)
 
 CBS table 85999NED (2023, all dwelling types) provides mean annual grid delivery of 2,710 kWh per dwelling in Noetsele I and 3,550 kWh in Noetsele II en III; corresponding mean net deliveries are 1,840 and 1,980 kWh. These means were transcribed from the filtered StatLine table. Grid delivery excludes directly self-consumed PV and is not end-use demand; net delivery additionally reflects export and is floored at zero per connection. The two averages cannot establish exact PV self-consumption or export.
 
-[08_model_electricity_demand.py](code/08_model_electricity_demand.py) assigns each building to one of the two neighbourhood polygons using its footprint representative point and counts only allocated dwellings to avoid double counting. It applies the corresponding CBS mean grid delivery and scales the shared 2023 E1A standard profile (Energiedatawijzer, v1.02). The supplied quarter-hour profile has been successfully parsed into 8,760 normalized UTC hourly fractions; the final UTC hour uses a flagged cyclic proxy to preserve annual totals. E1A is a reference allocation shape based on a weighted mix of small-connection categories, not measured 2023 load for Noetsele. The gross demand sensitivity scenarios use 0%, 20%, and 40% illustrative uplifts above annual grid delivery for self-consumed PV, with 20% as a provisional central scenario. These choices are uncalibrated; they do not represent confidence bounds. Dwelling stock/reference-year differences, non-residential demand and collective loads are not modelled. Spatial assignment was tested on a synthetic QGIS fixture; the full local district run and numerical results are pending.
+[08_model_electricity_demand.py](code/08_model_electricity_demand.py) assigns each building to one of the two neighbourhood polygons using its footprint representative point and counts only allocated dwellings to avoid double counting. It applies the corresponding CBS mean grid delivery and scales the shared 2023 E1A standard profile (Energiedatawijzer, v1.02). The supplied quarter-hour profile has been successfully parsed into 8,760 normalized UTC hourly fractions; the final UTC hour uses a flagged cyclic proxy to preserve annual totals. E1A is a reference allocation shape based on a weighted mix of small-connection categories, not measured 2023 load for Noetsele. The gross demand sensitivity scenarios use 0%, 20%, and 40% illustrative uplifts above annual grid delivery for self-consumed PV, with 20% as a provisional central scenario. These choices are uncalibrated; they do not represent confidence bounds. Dwelling stock/reference-year differences, non-residential demand and collective loads are not modelled. Spatial assignment and profile processing ran successfully on the local QGIS project. The committed hourly and building CSVs were independently summed and checked for 8,760 consecutive UTC hours, 2,332 unique building IDs and 1,497 allocated dwellings. The hourly and annual building totals agree to within 0.01 kWh (rounding). The final hour proxy flag occurs once.
+
+| Neighbourhood | Allocated dwellings | Annual grid-delivery reference (MWh) | Central demand scenario (MWh) |
+| --- | ---: | ---: | ---: |
+| Noetsele I | 1,026 | 2,780.46 | 3,336.55 |
+| Noetsele II en III | 471 | 1,672.05 | 2,006.46 |
+| **Total** | **1,497** | **4,452.51** | **5,343.01** |
+
+| Scenario | Annual demand (MWh) | Maximum hourly average power (kW) |
+| --- | ---: | ---: |
+| Low (+0%) | 4,452.51 | 1,056.62 |
+| Central (+20%) | 5,343.01 | 1,267.95 |
+| High (+40%) | 6,233.51 | 1,479.27 |
+
+#### Step 9 – Demand visualisation (charts completed; map execution pending)
+
+[09_plot_demand.js](code/09_plot_demand.js) creates monthly energy totals and mean hourly profiles based on the committed central scenario. December has the largest monthly modelled demand (547.26 MWh), June the smallest (382.75 MWh). The mean UTC-hour profile peaks at 17:00 (922.19 kW); winter demand is higher than summer and has a stronger evening peak. These patterns reflect the standard E1A profile, not a local measurement.
+
+![Modelled residential demand profiles for 2023](media/screenshots/05_demand_profiles.svg)
+
+[09_create_demand_map.py](code/09_create_demand_map.py) joins the annual per-building scenarios to the building geometry by BAG ID and classifies central demand in MWh per year. Map execution and screenshot pending. Buildings without allocated dwellings are labelled not modelled, not actual zero demand.
 
 #### Further processing (planned)
 
-Annual PV generation and residential demand execution, weather-based short-term forecasts, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
+Annual PV generation execution, weather-based short-term forecasts, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
 
 ### Visualization
 
