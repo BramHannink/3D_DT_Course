@@ -11,7 +11,7 @@ Source inventory (working version, 29 December 2026). Retain original data local
 | CBS StatLine 85999NED | Mean annual electricity delivery and net delivery per dwelling, 2023 | CBS | Open | Source attribution: CBS | [Energy use in private dwellings, 2023](https://www.cbs.nl/nl-nl/cijfers/detail/85999NED) | 2026-12-29 |
 | Standard electricity profiles 2023, v1.02 (22 June 2022) | E1A quarter-hour fractions for residential reference | Commission for consumption profiles / Energiedatawijzer | Public download | Original files retained locally; no raw profile redistributed | [Profiles 2023](https://energiedatawijzer.nl/documenten/profielen-elektriciteit-2023/) | 2026-12-29 |
 | Open-Meteo Forecast API | Hourly radiation, temperature, cloud cover and wind speed | Open-Meteo | Open | [CC BY 4.0](https://open-meteo.com/en/license); attribution and transformation noted | [Forecast API](https://open-meteo.com/en/docs) | 2026-12-30 12:42:45 UTC |
-| Energy-Charts day-ahead price API, NL | Quarter-hour Dutch wholesale market prices | Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de | Open for verified NL response | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); source licence checked | [API documentation](https://api.energy-charts.info/) | Retrieval pending |
+| Energy-Charts / SMARD direct day-ahead price data, NL | Quarter-hour Dutch wholesale market prices | Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de | Open for verified NL response | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); source licence checked | [API documentation](https://api.energy-charts.info/) | Energy-Charts returned 503; direct SMARD retrieval 2026-12-30 13:03:52 UTC |
 
 3DBAG tile IDs: 8-848-712, 8-848-720, 9-856-712, 9-856-716, 9-856-720, 9-860-712. For each tile download both CityJSON and GeoPackage; the compression may differ from the filename. Download and the data processing do not change the original source files.
 
@@ -39,7 +39,8 @@ Source inventory (working version, 29 December 2026). Retain original data local
 | `noetsele_weather_forecast.csv`, `noetsele_weather_forecast.json` | Latest 48-hour weather forecast and raw source snapshot with retrieval metadata | Committed; validated 48 hours |
 
 | `noetsele_pv_forecast_hourly.csv`, `noetsele_pv_forecast_groups.csv`, `noetsele_pv_forecast_buildings.csv` | Full screened-capacity 48-hour PV forecast | Committed; totals independently checked |
-| `noetsele_day_ahead_prices.csv`, `noetsele_day_ahead_prices.json` | Hourly price coverage and raw Dutch market price snapshot | Script prepared; retrieval pending |
+| `noetsele_day_ahead_prices.csv`, `noetsele_day_ahead_prices.json` | Hourly price coverage and raw Dutch market price snapshot | Live retrieval successful (34/48 complete hours); local files pending commit |
+| `noetsele_energy_balance_hourly.csv`, `noetsele_energy_balance_summary.csv` | 48-hour district demand/PV matching, residual imports/exports and price coverage for 12 scenarios | Script prepared; local run pending |
 
 ### Electricity demand reference
 
@@ -53,4 +54,6 @@ PVGIS historical solar resource: [PVGIS API v5.3](https://joint-research-centre.
 
 PVGIS execution is temporarily blocked: [JRC maintenance notice](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/general-information/updates-and-bug-fixes_en) announces service interruption 23 December 2026–3 January 2027, expected resumption 4 January 2027.
 
-Planned sources (not yet downloaded/integrated): Dutch day-ahead prices (script 12 prepared), private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
+Planned sources (not yet downloaded/integrated): Private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
+
+Direct SMARD fallback: Dutch market price filter 256, source Bundesnetzagentur | SMARD.de ([website](https://www.smard.de/), CC BY 4.0). Student-reported snapshot 2026-12-30 13:03:52 UTC, 34 complete hourly prices and 14 unavailable. Four quarter-hour prices averaged to EUR/MWh, then converted to EUR/kWh. No extrapolation or household tariff assumptions.
