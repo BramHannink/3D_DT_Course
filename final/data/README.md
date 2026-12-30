@@ -41,7 +41,7 @@ Source inventory (working version, 29 December 2026). Retain original data local
 | `noetsele_pv_forecast_hourly.csv`, `noetsele_pv_forecast_groups.csv`, `noetsele_pv_forecast_buildings.csv` | Full screened-capacity 48-hour PV forecast | Committed; totals independently checked |
 | `noetsele_day_ahead_prices.csv`, `noetsele_day_ahead_prices.json` | Hourly price coverage and raw Dutch market price snapshot | Live retrieval successful (34/48 complete hours); committed |
 | `noetsele_energy_balance_hourly.csv`, `noetsele_energy_balance_summary.csv` | 48-hour district demand/PV matching, residual imports/exports and price coverage for 12 scenarios | Executed; committed and independently validated |
-| `noetsele_energy_advice.csv`, `noetsele_energy_advice_candidates.csv` | Independent illustrative appliance window recommendations and candidates; wholesale proxy and district surplus/import metrics | Script tested on committed data; outputs pending local execution |
+| `noetsele_energy_advice.csv`, `noetsele_energy_advice_candidates.csv` | Independent illustrative appliance window recommendations and candidates; wholesale proxy and district surplus/import metrics | Student ran successfully; files pending commit |
 
 ### Electricity demand reference
 
