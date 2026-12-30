@@ -10,7 +10,8 @@ Source inventory (working version, 29 December 2026). Retain original data local
 | BAG pand + verblijfsobject | Building use, linked dwellings and floor area | Kadaster via PDOK | Open | [Public Domain Mark 1.0](https://api.pdok.nl/kadaster/bag/ogc/v2); raw addresses kept local | [OGC API Features v2](https://api.pdok.nl/kadaster/bag/ogc/v2), downloaded by script 03 | 2026-12-23 |
 | CBS StatLine 85999NED | Mean annual electricity delivery and net delivery per dwelling, 2023 | CBS | Open | Source attribution: CBS | [Energy use in private dwellings, 2023](https://www.cbs.nl/nl-nl/cijfers/detail/85999NED) | 2026-12-29 |
 | Standard electricity profiles 2023, v1.02 (22 June 2022) | E1A quarter-hour fractions for residential reference | Commission for consumption profiles / Energiedatawijzer | Public download | Original files retained locally; no raw profile redistributed | [Profiles 2023](https://energiedatawijzer.nl/documenten/profielen-elektriciteit-2023/) | 2026-12-29 |
-| Open-Meteo Forecast API | Hourly radiation, temperature, cloud cover and wind speed | Open-Meteo | Open | [CC BY 4.0](https://open-meteo.com/en/license); attribution and transformation noted | [Forecast API](https://open-meteo.com/en/docs) | Retrieval pending; script prepared 2026-12-30 |
+| Open-Meteo Forecast API | Hourly radiation, temperature, cloud cover and wind speed | Open-Meteo | Open | [CC BY 4.0](https://open-meteo.com/en/license); attribution and transformation noted | [Forecast API](https://open-meteo.com/en/docs) | 2026-12-30 12:42:45 UTC |
+| Energy-Charts day-ahead price API, NL | Quarter-hour Dutch wholesale market prices | Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de | Open for verified NL response | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); source licence checked | [API documentation](https://api.energy-charts.info/) | Retrieval pending |
 
 3DBAG tile IDs: 8-848-712, 8-848-720, 9-856-712, 9-856-716, 9-856-720, 9-860-712. For each tile download both CityJSON and GeoPackage; the compression may differ from the filename. Download and the data processing do not change the original source files.
 
@@ -35,7 +36,10 @@ Source inventory (working version, 29 December 2026). Retain original data local
 
 | `noetsele_demand_map.gpkg` | Building geometries joined to annual demand scenarios | Committed; visual evidence in final answer sheet |
 
-| `noetsele_weather_forecast.csv`, `noetsele_weather_forecast.json` | Latest 48-hour weather forecast and raw source snapshot with retrieval metadata | Live run pending |
+| `noetsele_weather_forecast.csv`, `noetsele_weather_forecast.json` | Latest 48-hour weather forecast and raw source snapshot with retrieval metadata | Committed; validated 48 hours |
+
+| `noetsele_pv_forecast_hourly.csv`, `noetsele_pv_forecast_groups.csv`, `noetsele_pv_forecast_buildings.csv` | Full screened-capacity 48-hour PV forecast | Committed; totals independently checked |
+| `noetsele_day_ahead_prices.csv`, `noetsele_day_ahead_prices.json` | Hourly price coverage and raw Dutch market price snapshot | Script prepared; retrieval pending |
 
 ### Electricity demand reference
 
@@ -49,4 +53,4 @@ PVGIS historical solar resource: [PVGIS API v5.3](https://joint-research-centre.
 
 PVGIS execution is temporarily blocked: [JRC maintenance notice](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/general-information/updates-and-bug-fixes_en) announces service interruption 23 December 2026–3 January 2027, expected resumption 4 January 2027.
 
-Planned sources (not yet downloaded/integrated): Open-Meteo forecast (script 10 prepared), private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
+Planned sources (not yet downloaded/integrated): Dutch day-ahead prices (script 12 prepared), private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
