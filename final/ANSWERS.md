@@ -2,7 +2,7 @@
 
 **Student name:** Bram Hannink  
 **Date:** _Submission date to be completed_  
-**Working version:** 29 December 2026  
+**Working version:** 30 December 2026  
 **Project:** Predictive Neighbourhood Energy Digital Twin – Noetsele, Nijverdal
 
 > Work in progress. This document distinguishes completed processing from planned modelling and visualisation. The original midterm plan is in [midterm/ANSWERS.md](../midterm/ANSWERS.md).
@@ -117,13 +117,21 @@ CBS table 85999NED (2023, all dwelling types) provides mean annual grid delivery
 | Central (+20%) | 5,343.01 | 1,267.95 |
 | High (+40%) | 6,233.51 | 1,479.27 |
 
-#### Step 9 – Demand visualisation (charts completed; map execution pending)
+#### Step 9 – Demand visualisation (completed)
 
 [09_plot_demand.js](code/09_plot_demand.js) creates monthly energy totals and mean hourly profiles based on the committed central scenario. December has the largest monthly modelled demand (547.26 MWh), June the smallest (382.75 MWh). The mean UTC-hour profile peaks at 17:00 (922.19 kW); winter demand is higher than summer and has a stronger evening peak. These patterns reflect the standard E1A profile, not a local measurement.
 
 ![Modelled residential demand profiles for 2023](media/screenshots/05_demand_profiles.svg)
 
-[09_create_demand_map.py](code/09_create_demand_map.py) joins the annual per-building scenarios to the building geometry by BAG ID and classifies central demand in MWh per year. Map execution and screenshot pending. Buildings without allocated dwellings are labelled not modelled, not actual zero demand.
+[09_create_demand_map.py](code/09_create_demand_map.py) joins the annual per-building scenarios to the building geometry by BAG ID and classifies central demand in MWh per year. The student ran the script locally; the resulting GeoPackage, updated QGIS project and screenshot are committed. Buildings without allocated dwellings are labelled not modelled, not actual zero demand.
+
+![Estimated annual residential demand by building](media/screenshots/06_electricity_demand.png)
+
+*Central residential demand scenario, 2023; data: CBS, Energiedatawijzer, BAG; © 3DBAG by tudelft3d and 3DGI.*
+
+#### Step 10 – Live weather forecast (script prepared; retrieval pending)
+
+[10_fetch_weather_forecast.py](code/10_fetch_weather_forecast.py) requests hourly solar irradiance (GHI, direct horizontal, DNI, DHI), temperature, cloud cover and wind speed from [Open-Meteo](https://open-meteo.com/en/docs) at the representative study-area centre. The script selects the next 48 complete UTC hours; radiation values represent the preceding hour and are assigned to the interval ending at the reported timestamp. Instantaneous meteorological variables are sampled at interval start. Retrieval time is recorded, not treated as model initialization time. This is a forecast stream independent of the historical PVGIS service. The parser was tested with synthetic data across year rollover, including missing-value rejection; live retrieval and PV production conversion remain pending. Data licence: [CC BY 4.0](https://open-meteo.com/en/license).
 
 #### Further processing (planned)
 
