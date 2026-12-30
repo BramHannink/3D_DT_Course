@@ -19,8 +19,9 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [12_fetch_day_ahead_prices.py](12_fetch_day_ahead_prices.py) | Energy-Charts / direct SMARD price data (NL), weather snapshot | Hourly price availability CSV and raw price JSON | Live SMARD retrieval successful (34/48 hours); outputs committed |
 | [13_model_energy_balance.py](13_model_energy_balance.py) | 2023 demand reference, weather, PV and prices | 48-hour balance and summary (12 scenarios) | Executed; committed and independently validated |
 | [14_plot_energy_balance.py](14_plot_energy_balance.py) | Hourly and summary balance CSVs | `07_energy_balance.svg` | Executed; committed SVG inspected |
-| [15_generate_energy_advice.py](15_generate_energy_advice.py) | Hourly energy balance CSV | Ranked example job recommendations and candidate windows | Executed locally; results pending commit |
-| [16_serve_api.py](16_serve_api.py) | Balance, recommendations and building CSVs | Local REST/JSON endpoints | HTTP-tested with project data and regenerated advice; local run pending |
+| [15_generate_energy_advice.py](15_generate_energy_advice.py) | Hourly energy balance CSV | Ranked example job recommendations and candidate windows | Executed locally; outputs committed |
+| [16_serve_api.py](16_serve_api.py) | Balance, recommendations and building CSVs | Local REST/JSON endpoints | HTTP-tested; student browser health/index verified |
+| [17_export_3d_geometry.py](17_export_3d_geometry.py) | Original CityJSON tiles, roof coverage and PV building inventory | `models/3d/noetsele_lod22_geometry.json` | Synthetic tests passed; original-tile run pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -43,6 +44,8 @@ Run script 14 outside QGIS: `python -u final/code/14_plot_energy_balance.py`. Th
 Run script 15 outside QGIS: `python -u final/code/15_generate_energy_advice.py` for the stored snapshot demonstration. For remaining future hours only, use `--live` after refreshing scripts 10–13; `--deadline` accepts an ISO timestamp with offset. Four illustrative constant hourly job profiles are ranked independently by wholesale cost proxy, district surplus use and maximum residual import during the job window. No actual household bill or physical network simulation is implied. Missing prices exclude windows from the cost objective only.
 
 Run script 16 outside QGIS: `python -u final/code/16_serve_api.py`. Open `http://127.0.0.1:8000/api/v1` for the endpoint list. Use `/health`, `/scenarios`, `/hourly?demand=central&pv=100`, `/advice?demand=central&pv=100`, `/buildings` and `/buildings/{bag_id}` under the API prefix. Optional appliance and objective query filters apply to advice. This read-only local standard-library service has no pip dependencies. It cannot provide fresh forecasts without re-running data scripts and restarting. Stop with Ctrl+C; use `--port 8001` if needed. No public deployment or network exposure.
+
+Run script 17 outside QGIS: `python -u final/code/17_export_3d_geometry.py`. Enter the folder containing the six original CityJSON tiles when asked (or provide `--tiles`). It supports compressed and uncompressed files, keeps polygon rings/holes and semantic surface types, and requires exact per-building roof count reconciliation. The output is custom viewer JSON in local RD/NAP coordinates, not a rendered or triangulated model yet. Source: © 3DBAG by tudelft3d and 3DGI, CC BY 4.0.
 
 ## Next implementation stages
 
