@@ -41,7 +41,7 @@ Source inventory (working version, 29 December 2026). Retain original data local
 | `noetsele_pv_forecast_hourly.csv`, `noetsele_pv_forecast_groups.csv`, `noetsele_pv_forecast_buildings.csv` | Full screened-capacity 48-hour PV forecast | Committed; totals independently checked |
 | `noetsele_day_ahead_prices.csv`, `noetsele_day_ahead_prices.json` | Hourly price coverage and raw Dutch market price snapshot | Live retrieval successful (34/48 complete hours); committed |
 | `noetsele_energy_balance_hourly.csv`, `noetsele_energy_balance_summary.csv` | 48-hour district demand/PV matching, residual imports/exports and price coverage for 12 scenarios | Executed; committed and independently validated |
-| `noetsele_energy_advice.csv`, `noetsele_energy_advice_candidates.csv` | Independent illustrative appliance window recommendations and candidates; wholesale proxy and district surplus/import metrics | Student ran successfully; files pending commit |
+| `noetsele_energy_advice.csv`, `noetsele_energy_advice_candidates.csv` | Independent illustrative appliance window recommendations and candidates; wholesale proxy and district surplus/import metrics | Student ran successfully; files committed |
 
 ### Electricity demand reference
 
@@ -58,3 +58,5 @@ PVGIS execution is temporarily blocked: [JRC maintenance notice](https://joint-r
 Planned sources (not yet downloaded/integrated): Private reference Home Assistant P1/PV timeseries. No credentials or raw reference household data should be committed. The source inventory will be expanded after successful integration.
 
 Direct SMARD fallback: Dutch market price filter 256, source Bundesnetzagentur | SMARD.de ([website](https://www.smard.de/), CC BY 4.0). Student-reported snapshot 2026-12-30 13:03:52 UTC, 34 complete hourly prices and 14 unavailable. Four quarter-hour prices averaged to EUR/MWh, then converted to EUR/kWh. No extrapolation or household tariff assumptions.
+
+3D viewer geometry (script 17, execution pending): `models/3d/noetsele_lod22_geometry.json` is a selected LoD 2.2 derivative of the six source CityJSON tiles, retaining BAG identifiers, vertex positions relative to a shared RD/NAP origin, polygon rings and surface types. Attribution: © 3DBAG by tudelft3d and 3DGI (CC BY 4.0). Original files stay outside Git.
