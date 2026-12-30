@@ -13,7 +13,8 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [07_model_pvgis_generation.py](07_model_pvgis_generation.py) | PV roof/building capacity and PVGIS 5.3 API | 2023 hourly profiles, capacity groups, annual building yields and district hourly generation | Prepared; PVGIS maintenance until 2027-01-03; execution pending |
 | [08_model_electricity_demand.py](08_model_electricity_demand.py) | Building inventory, neighbourhoods, dwelling counts, CBS 2023 benchmarks, E1A 2023 v1.02 CSV | Annual building and neighbourhood scenarios; 8,760 UTC hourly fractions and district demand estimates | Executed successfully; 8,760 UTC hours; committed outputs independently validated |
 | [09_plot_demand.js](09_plot_demand.js) | Committed hourly scenario CSV | `05_demand_profiles.svg` | Completed; figure checked visually |
-| [09_create_demand_map.py](09_create_demand_map.py) | Building footprints and annual demand scenario CSV | `noetsele_demand_map.gpkg` | Syntax checked; local run pending |
+| [09_create_demand_map.py](09_create_demand_map.py) | Building footprints and annual demand scenario CSV | `noetsele_demand_map.gpkg` | Executed locally; GeoPackage and screenshot committed |
+| [10_fetch_weather_forecast.py](10_fetch_weather_forecast.py) | Open-Meteo Forecast API | `noetsele_weather_forecast.csv` and `.json` (48 future hours) | Synthetic tests passed; live run pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -22,6 +23,8 @@ Run script 07 in a terminal **outside QGIS** to keep the progress output visible
 Run script 08 with `Noetsele.qgz` open, explicitly using `runpy.run_path` with `run_name="__main__"` from the QGIS Python Console (assign the return value to `_` to avoid printing the module dictionary); select the original `profielen elektriciteit 2023 versie 1.02.csv` when prompted. This can be executed before script 07. The three output CSVs are described in [data README](../data/README.md).
 
 Chart regeneration (optional): `node final/code/09_plot_demand.js` from the repository root (Node.js, no packages). For the demand map, run `09_create_demand_map.py` in QGIS with the project open; save the project afterwards.
+
+Run script 10 outside QGIS: `python -u final/code/10_fetch_weather_forecast.py`. Each successful run refreshes the latest weather snapshot (CSV and JSON). No API key or extra Python packages required. The Windows system curl is used when available; HTTPS verification stays enabled. The JSON includes retrieval time and raw API response.
 
 ## Next implementation stages
 
