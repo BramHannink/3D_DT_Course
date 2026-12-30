@@ -129,13 +129,33 @@ CBS table 85999NED (2023, all dwelling types) provides mean annual grid delivery
 
 *Central residential demand scenario, 2023; data: CBS, Energiedatawijzer, BAG; © 3DBAG by tudelft3d and 3DGI.*
 
-#### Step 10 – Live weather forecast (script prepared; retrieval pending)
+#### Step 10 – Live weather forecast (completed)
 
-[10_fetch_weather_forecast.py](code/10_fetch_weather_forecast.py) requests hourly solar irradiance (GHI, direct horizontal, DNI, DHI), temperature, cloud cover and wind speed from [Open-Meteo](https://open-meteo.com/en/docs) at the representative study-area centre. The script selects the next 48 complete UTC hours; radiation values represent the preceding hour and are assigned to the interval ending at the reported timestamp. Instantaneous meteorological variables are sampled at interval start. Retrieval time is recorded, not treated as model initialization time. This is a forecast stream independent of the historical PVGIS service. The parser was tested with synthetic data across year rollover, including missing-value rejection; live retrieval and PV production conversion remain pending. Data licence: [CC BY 4.0](https://open-meteo.com/en/license).
+[10_fetch_weather_forecast.py](code/10_fetch_weather_forecast.py) requests hourly solar irradiance (GHI, direct horizontal, DNI, DHI), temperature, cloud cover and wind speed from [Open-Meteo](https://open-meteo.com/en/docs) at the representative study-area centre. The script selects the next 48 complete UTC hours; radiation values represent the preceding hour and are assigned to the interval ending at the reported timestamp. Instantaneous meteorological variables are sampled at interval start. Retrieval time is recorded, not treated as model initialization time. This is a forecast stream independent of the historical PVGIS service. The parser was tested with synthetic data across year rollover, including missing-value rejection; The live retrieval succeeded on 30 December 2026 at 12:42:45 UTC. The snapshot spans 30 December 13:00 to 1 January 2027 13:00 UTC, with 48 complete intervals. Total horizontal irradiation in the two consecutive 24-hour blocks is 0.319 and 0.354 kWh/m². The selected model grid centre is 52.366°N, 6.467°E. Both the processed weather CSV and raw JSON snapshot are committed. Data licence: [CC BY 4.0](https://open-meteo.com/en/license).
+
+#### Step 11 – Short-term PV generation forecast (completed)
+
+[11_model_pv_forecast.py](code/11_model_pv_forecast.py) groups the screened roof capacities as in script 07 and calculates approximate solar direction using the [NOAA solar equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Direct irradiance is projected onto the tilted plane using sampled daylight incidence; diffuse sky and reflected irradiance use isotropic radiation and assumed ground albedo 0.20. Flat panels use supplied GHI. A simple NOCT cell-temperature model (45°C), power temperature coefficient −0.004/°C, system loss 14% and an assumed AC power cap equal to the DC nameplate convert irradiance to energy. This is a simplified, uncalibrated model; wind is recorded but not used in the cell temperature equation, local shading and actual equipment are not modelled. Reference: [PV performance modelling guide](https://pvpmc.sandia.gov/app/uploads/sites/243/2022/10/Report-IEA-PVPS-T13-06-2017_PV_Performance_Modeling_Methods_and_Practices_SAND2017-2570-R.pdf).
+
+| Result (full screened-capacity scenario) | Value |
+| --- | ---: |
+| Capacity | 17,006.4 kWp |
+| Forecast length | 48 hours |
+| Orientation groups | 37 |
+| Buildings | 2,332 |
+| Forecast generation | 11.169 MWh |
+| First 24h / second 24h | 5.489 / 5.680 MWh |
+| Maximum hourly average power | 2,128.07 kW (31 December 09:00 UTC) |
+
+The committed 48 hourly records, 1,776 orientation-group records and 2,332 building records have matching generation totals within 0.01 kWh. Forecast and weather timestamps match. These are predicted outputs for the stored weather snapshot and maximum screened PV scenario, not measured generation or currently installed capacity.
+
+#### Step 12 – Day-ahead price integration (script prepared; execution pending)
+
+[12_fetch_day_ahead_prices.py](code/12_fetch_day_ahead_prices.py) requests Dutch wholesale day-ahead prices from the [Energy-Charts API](https://www.energy-charts.info/api.html?c=DE&l=en) for the weather forecast window. The Dutch bidding-zone prices are published via SMARD under CC BY 4.0; the response licence is checked before use. Four complete quarter-hour prices are averaged per UTC hour to align with the hourly load and PV models. EUR/MWh is divided by 1,000 for EUR/kWh. Future unpublished or incomplete hours remain unavailable; no price extrapolation is made. Market price retrieval time and weather retrieval time are stored separately. These values exclude retail surcharges, tax and VAT; they are not actual residential bills. Synthetic tests verified negative prices, missing values and licence checks. Live retrieval remains pending.
 
 #### Further processing (planned)
 
-Annual PV generation execution, weather-based short-term forecasts, hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
+Annual PV generation execution, live price retrieval and hourly supply-demand scenario calculation, API service and 3D dashboard remain to be implemented.
 
 ### Visualization
 
