@@ -16,9 +16,10 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [09_create_demand_map.py](09_create_demand_map.py) | Building footprints and annual demand scenario CSV | `noetsele_demand_map.gpkg` | Executed locally; GeoPackage and screenshot committed |
 | [10_fetch_weather_forecast.py](10_fetch_weather_forecast.py) | Open-Meteo Forecast API | `noetsele_weather_forecast.csv` and `.json` (48 future hours) | Executed successfully; both source snapshot and CSV committed |
 | [11_model_pv_forecast.py](11_model_pv_forecast.py) | Latest weather snapshot and screened PV capacities | 48-hour district, orientation group and building PV forecasts | Executed successfully; all three forecast totals checked |
-| [12_fetch_day_ahead_prices.py](12_fetch_day_ahead_prices.py) | Energy-Charts / direct SMARD price data (NL), weather snapshot | Hourly price availability CSV and raw price JSON | Live SMARD retrieval successful (34/48 hours); outputs pending commit |
-| [13_model_energy_balance.py](13_model_energy_balance.py) | 2023 demand reference, weather, PV and prices | 48-hour balance and summary (12 scenarios) | Executed locally; results pending commit |
-| [14_plot_energy_balance.py](14_plot_energy_balance.py) | Hourly and summary balance CSVs | `07_energy_balance.svg` | Synthetic SVG tests passed; local run pending |
+| [12_fetch_day_ahead_prices.py](12_fetch_day_ahead_prices.py) | Energy-Charts / direct SMARD price data (NL), weather snapshot | Hourly price availability CSV and raw price JSON | Live SMARD retrieval successful (34/48 hours); outputs committed |
+| [13_model_energy_balance.py](13_model_energy_balance.py) | 2023 demand reference, weather, PV and prices | 48-hour balance and summary (12 scenarios) | Executed; committed and independently validated |
+| [14_plot_energy_balance.py](14_plot_energy_balance.py) | Hourly and summary balance CSVs | `07_energy_balance.svg` | Executed; committed SVG inspected |
+| [15_generate_energy_advice.py](15_generate_energy_advice.py) | Hourly energy balance CSV | Ranked example job recommendations and candidate windows | Tested on committed data; student execution pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -37,6 +38,8 @@ Run script 12 outside QGIS after script 10: `python -u final/code/12_fetch_day_a
 Run script 13 outside QGIS: `python -u final/code/13_model_energy_balance.py`. It matches the stored snapshots and averages the 2023 demand reference for the corresponding month, weekday and fixed CET hour (excluding the proxy). Three demand assumptions and four PV capacity fractions create 12 scenarios. District matching is idealized, not physical network flow or household self-consumption. Prices are used only for available hours; cost is indicative wholesale value, not a retail bill. No holiday or temperature-dependent demand adjustment.
 
 Run script 14 outside QGIS: `python -u final/code/14_plot_energy_balance.py`. The resulting `final/media/screenshots/07_energy_balance.svg` plots the central scenario, full-capacity PV, published wholesale prices and the four PV capacity fractions. No additional libraries are required. Inspect the chart before committing it.
+
+Run script 15 outside QGIS: `python -u final/code/15_generate_energy_advice.py` for the stored snapshot demonstration. For remaining future hours only, use `--live` after refreshing scripts 10–13; `--deadline` accepts an ISO timestamp with offset. Four illustrative constant hourly job profiles are ranked independently by wholesale cost proxy, district surplus use and maximum residual import during the job window. No actual household bill or physical network simulation is implied. Missing prices exclude windows from the cost objective only.
 
 ## Next implementation stages
 
