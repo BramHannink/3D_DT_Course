@@ -16,7 +16,8 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [09_create_demand_map.py](09_create_demand_map.py) | Building footprints and annual demand scenario CSV | `noetsele_demand_map.gpkg` | Executed locally; GeoPackage and screenshot committed |
 | [10_fetch_weather_forecast.py](10_fetch_weather_forecast.py) | Open-Meteo Forecast API | `noetsele_weather_forecast.csv` and `.json` (48 future hours) | Executed successfully; both source snapshot and CSV committed |
 | [11_model_pv_forecast.py](11_model_pv_forecast.py) | Latest weather snapshot and screened PV capacities | 48-hour district, orientation group and building PV forecasts | Executed successfully; all three forecast totals checked |
-| [12_fetch_day_ahead_prices.py](12_fetch_day_ahead_prices.py) | Energy-Charts price API (NL), weather snapshot | Hourly price availability CSV and raw price JSON | Synthetic tests passed; live run pending |
+| [12_fetch_day_ahead_prices.py](12_fetch_day_ahead_prices.py) | Energy-Charts / direct SMARD price data (NL), weather snapshot | Hourly price availability CSV and raw price JSON | Live SMARD retrieval successful (34/48 hours); outputs pending commit |
+| [13_model_energy_balance.py](13_model_energy_balance.py) | 2023 demand reference, weather, PV and prices | 48-hour balance and summary (12 scenarios) | Synthetic tests passed; local run pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -30,7 +31,9 @@ Run script 10 outside QGIS: `python -u final/code/10_fetch_weather_forecast.py`.
 
 Run script 11 outside QGIS after script 10: `python -u final/code/11_model_pv_forecast.py`. It groups panel orientations as in script 07 and estimates plane-of-array radiation using [NOAA approximate solar position](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF), isotropic diffuse radiation and ground reflection ([Sandia PVPMC modelling guide](https://pvpmc.sandia.gov/app/uploads/sites/243/2022/10/Report-IEA-PVPS-T13-06-2017_PV_Performance_Modeling_Methods_and_Practices_SAND2017-2570-R.pdf)). Assumptions: albedo 0.20, NOCT 45 C, temperature coefficient -0.004/C, 14% system losses, assumed AC rating equals DC capacity. It uses uncalibrated simplified models, not measured output; no local shading or detailed inverter model. Successful runs refresh forecast CSVs. A stored older snapshot can be reproduced and is flagged if its first hour has passed.
 
-Run script 12 outside QGIS after script 10: `python -u final/code/12_fetch_day_ahead_prices.py`. It aligns the Dutch market prices to the weather snapshot, requires four quarter-hour prices for each hourly average, preserves negative prices, and flags incomplete hours. Verify the source licence in the response before publishing. Prices are wholesale only, not retail tariffs.
+Run script 12 outside QGIS after script 10: `python -u final/code/12_fetch_day_ahead_prices.py`. It aligns the Dutch market prices to the weather snapshot, requires four quarter-hour prices for each hourly average, preserves negative prices, and flags incomplete hours. If Energy-Charts fails, the script falls back to SMARD direct chart data; use `--smard` to skip Energy-Charts. Source: Bundesnetzagentur | SMARD.de (CC BY 4.0). Verify Energy-Charts response licence before publishing. Prices are wholesale only, not retail tariffs.
+
+Run script 13 outside QGIS: `python -u final/code/13_model_energy_balance.py`. It matches the stored snapshots and averages the 2023 demand reference for the corresponding month, weekday and fixed CET hour (excluding the proxy). Three demand assumptions and four PV capacity fractions create 12 scenarios. District matching is idealized, not physical network flow or household self-consumption. Prices are used only for available hours; cost is indicative wholesale value, not a retail bill. No holiday or temperature-dependent demand adjustment.
 
 ## Next implementation stages
 
