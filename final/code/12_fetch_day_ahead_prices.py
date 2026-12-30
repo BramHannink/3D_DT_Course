@@ -1,12 +1,14 @@
 """Fetch Dutch day-ahead spot prices for the stored 48-hour weather window.
 
 Run outside QGIS: python -u final/code/12_fetch_day_ahead_prices.py
-Energy-Charts API, bidding zone NL. Source attribution: Bundesnetzagentur /
-SMARD.de via Fraunhofer ISE Energy-Charts (CC BY 4.0; verify response).
+Energy-Charts API, bidding zone NL, with direct SMARD chart-data fallback.
+Use --smard to skip Energy-Charts. Source: Bundesnetzagentur | SMARD.de
+(CC BY 4.0; verify Energy-Charts response licence).
 Four valid quarter-hour prices are required for an hourly average. Missing
 hours are explicitly unavailable, not zero or estimates. Prices are wholesale
 market prices, not household retail tariffs. Negative values are valid.
 """
+import argparse
 import csv
 import json
 import math
@@ -19,6 +21,8 @@ from urllib.request import Request, urlopen
 
 API = "https://api.energy-charts.info/price"
 ZONE = "NL"
+SMARD_BASE = "https://www.smard.de/app/chart_data/256"
+SMARD_LICENSE = "CC BY 4.0 - Bundesnetzagentur | SMARD.de"
 HORIZON = 48
 COLUMNS = ("weather_retrieved_utc", "price_retrieved_utc", "timestamp_utc",
            "interval_end_utc", "quarter_hours_available", "price_status",
@@ -54,7 +58,7 @@ def fetch(url):
              "--retry-max-time", "100", "--header", "Accept: application/json", url],
             capture_output=True, timeout=180, check=False)
         if result.returncode:
-            raise RuntimeError(f"Energy-Charts curl exit {result.returncode}: "
+            raise RuntimeError(f"Price API curl exit {result.returncode}: "
                                + result.stderr.decode("utf-8", errors="replace"))
         body = result.stdout
     else:
@@ -63,9 +67,9 @@ def fetch(url):
     try:
         payload = json.loads(body)
     except (ValueError, UnicodeError) as exc:
-        raise RuntimeError(f"Energy-Charts returned non-JSON data ({len(body)} bytes).") from exc
-    if not isinstance(payload,dict) or "unix_seconds" not in payload or "price" not in payload:
-        raise RuntimeError("Unexpected Energy-Charts response.")
+        raise RuntimeError(f"Price API returned non-JSON data ({len(body)} bytes).") from exc
+    if not isinstance(payload,dict):
+        raise RuntimeError("Unexpected price API response.")
     return payload
 
 
@@ -97,6 +101,64 @@ def parse_prices(payload):
     return values,license_info
 
 
+def smard_chunks(index, start_ms, end_ms):
+    timestamps = index.get("timestamps")
+    if not isinstance(timestamps, list) or not timestamps or any(not isinstance(t,int) for t in timestamps):
+        raise ValueError("Invalid SMARD quarter-hour index.")
+    timestamps = sorted(set(timestamps))
+    prior = [t for t in timestamps if t <= start_ms]
+    if not prior:
+        raise ValueError("SMARD index does not cover the requested date.")
+    return [prior[-1]] + [t for t in timestamps if start_ms < t <= end_ms]
+
+
+def parse_smard_series(payload, start_ms, end_ms, values):
+    series = payload.get("series")
+    if not isinstance(series, list):
+        raise ValueError("Invalid SMARD chart series.")
+    for row in series:
+        if not isinstance(row,list) or len(row)!=2:
+            raise ValueError("Unexpected SMARD price record.")
+        ts,price = row
+        if not isinstance(ts,int) or ts % 900000:
+            raise ValueError("SMARD timestamp is not a UTC quarter-hour in milliseconds.")
+        if not start_ms <= ts <= end_ms or price is None:
+            continue
+        if not isinstance(price,(int,float)) or not math.isfinite(price):
+            raise ValueError("Invalid SMARD price.")
+        stamp=ts//1000
+        if stamp in values and values[stamp] != float(price):
+            raise ValueError("Conflicting SMARD prices for one quarter-hour.")
+        values[stamp]=float(price)
+
+
+def fetch_smard(start, end):
+    """Direct public chart-data fallback. Filter 256 = Netherlands price, EUR/MWh.
+    DE/DE-LU is the chart namespace, not the bidding zone of the price.
+    """
+    st, en = int(start.timestamp()*1000), int(end.timestamp()*1000)
+    errors=[]
+    for region in ("DE","DE-LU"):
+        try:
+            index_url=f"{SMARD_BASE}/{region}/index_quarterhour.json"
+            index=fetch(index_url)
+            chunks=smard_chunks(index,st,en)
+            values={}
+            raw=[]
+            for chunk in chunks:
+                url=f"{SMARD_BASE}/{region}/256_{region}_quarterhour_{chunk}.json"
+                payload=fetch(url)
+                parse_smard_series(payload,st,en,values)
+                raw.append({"url":url,"response":payload})
+            if not values:
+                raise ValueError("No published SMARD prices for requested interval.")
+            return values, SMARD_LICENSE, {
+                "index_url":index_url,"selected_chunk_timestamps_ms":chunks,"chunks":raw}
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+            errors.append(f"{region}: {exc}")
+    raise RuntimeError("Direct SMARD price retrieval failed: " + "; ".join(errors))
+
+
 def aggregate(hours, values, weather_retrieved, price_retrieved):
     result = []
     for t in hours:
@@ -115,15 +177,32 @@ def aggregate(hours, values, weather_retrieved, price_retrieved):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--smard",action="store_true",help="Use direct SMARD source without trying Energy-Charts first.")
+    args=parser.parse_args()
     base=Path(__file__).resolve().parents[1]/"data/processed"
     weather_retrieved,hours=read_weather(base/"noetsele_weather_forecast.csv")
     start=hours[0]
     end=hours[-1]+timedelta(minutes=45)
     url=API+"?"+urlencode({"bzn":ZONE,"start":start.isoformat(),"end":end.isoformat()})
-    print("Retrieving Dutch day-ahead prices from Energy-Charts ...",flush=True)
-    payload=fetch(url)
+    source="Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de"
+    primary_error=None
+    if not args.smard:
+        try:
+            print("Retrieving Dutch day-ahead prices from Energy-Charts ...",flush=True)
+            payload=fetch(url)
+            values,license_info=parse_prices(payload)
+            if not any(all(int(t.timestamp())+j*900 in values for j in range(4)) for t in hours):
+                raise RuntimeError("Energy-Charts returned no complete forecast hours.")
+        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            primary_error=str(exc)
+            print("Energy-Charts unavailable; using direct SMARD source.",flush=True)
+    if args.smard or primary_error is not None:
+        print("Retrieving Dutch day-ahead prices directly from SMARD ...",flush=True)
+        values,license_info,payload=fetch_smard(start,end)
+        source="Bundesnetzagentur | SMARD.de (direct chart data)"
+        url=payload["index_url"]
     retrieved=datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    values,license_info=parse_prices(payload)
     rows=aggregate(hours,values,weather_retrieved,retrieved)
     available=[r for r in rows if r[5]=="available"]
     if not available:
@@ -138,7 +217,7 @@ def main():
         writer.writerow(COLUMNS)
         writer.writerows(rows)
     rawtemp.write_text(json.dumps({
-        "source":"Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de",
+        "source":source,"primary_api_error":primary_error,
         "license_info":license_info,"license_url":"https://creativecommons.org/licenses/by/4.0/",
         "bidding_zone":ZONE,"request_url":url,"price_retrieved_utc":retrieved,
         "weather_retrieved_utc":weather_retrieved,
@@ -155,7 +234,7 @@ def main():
     print(f"Highest hourly price: {high[6]:.2f} EUR/MWh at {high[2]}")
     print("Saved:",output.name,"and",raw.name)
     print("Wholesale market prices only; taxes, VAT, supplier charges and retail contract terms excluded.")
-    print("Source:",license_info)
+    print("Source:",source, "|",license_info)
 
 
 if __name__=="__main__":
