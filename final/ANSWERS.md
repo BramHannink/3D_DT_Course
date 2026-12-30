@@ -153,13 +153,26 @@ The committed 48 hourly records, 1,776 orientation-group records and 2,332 build
 
 [12_fetch_day_ahead_prices.py](code/12_fetch_day_ahead_prices.py) requests Dutch wholesale day-ahead prices from the [Energy-Charts API](https://www.energy-charts.info/api.html?c=DE&l=en) for the weather forecast window. The Dutch bidding-zone prices are published via SMARD under CC BY 4.0; the response licence is checked before use. Four complete quarter-hour prices are averaged per UTC hour to align with the hourly load and PV models. EUR/MWh is divided by 1,000 for EUR/kWh. Future unpublished or incomplete hours remain unavailable; no price extrapolation is made. Market price retrieval time and weather retrieval time are stored separately. These values exclude retail surcharges, tax and VAT; they are not actual residential bills. Synthetic tests verified negative prices, missing values and licence checks. Energy-Charts returned HTTP 503; the script was extended with a direct [SMARD](https://www.smard.de/) fallback (Dutch price filter 256). The student successfully retrieved 34 of 48 complete forecast hours on 30 December 2026 at 13:03:52 UTC; 14 were unavailable. Available hours start at 30 December 13:00 UTC and end with the 31 December 22:00 UTC interval. The hourly minimum was 71.68 EUR/MWh at 31 December 02:00 UTC and maximum 158.38 EUR/MWh at 30 December 16:00 UTC. Source: Bundesnetzagentur | SMARD.de, CC BY 4.0. CSV and JSON were saved locally; repository verification is pending.
 
-#### Step 13 – Hourly district energy balance (script prepared)
+#### Step 13 – Hourly district energy balance (executed locally)
 
-[13_model_energy_balance.py](code/13_model_energy_balance.py) aligns the same 48-hour weather, PV and price snapshots by UTC timestamp and retrieval metadata. It estimates demand from mean 2023 reference hours with the same month, weekday and fixed CET hour, excluding the flagged annual boundary proxy. No holiday-specific or current-temperature demand adjustment is made. Three demand assumptions and four uniform capacity fractions (0%, 25%, 50%, 100% of screened capacity, not fractions of actual installed systems or households) create 12 scenarios. Per hour, district matching is the minimum of demand and generation; residual import/export are the positive deficits/surpluses. This is idealized aggregate matching, not physical grid flows or household self-consumption. Indicative net wholesale cost is calculated only for hours with published prices; it excludes retail terms and is not a household bill. Synthetic tests checked conservation, year rollover, missing and negative prices, and inconsistent snapshots. Local execution is pending.
+[13_model_energy_balance.py](code/13_model_energy_balance.py) aligns the same 48-hour weather, PV and price snapshots by UTC timestamp and retrieval metadata. It estimates demand from mean 2023 reference hours with the same month, weekday and fixed CET hour, excluding the flagged annual boundary proxy. No holiday-specific or current-temperature demand adjustment is made. Three demand assumptions and four uniform capacity fractions (0%, 25%, 50%, 100% of screened capacity, not fractions of actual installed systems or households) create 12 scenarios. Per hour, district matching is the minimum of demand and generation; residual import/export are the positive deficits/surpluses. This is idealized aggregate matching, not physical grid flows or household self-consumption. Indicative net wholesale cost is calculated only for hours with published prices; it excludes retail terms and is not a household bill. Synthetic tests checked conservation, year rollover, missing and negative prices, and inconsistent snapshots. The student executed the script successfully: 576 hourly scenario records, 12 scenarios, 34 priced hours. The outputs were saved locally; independent verification is pending.
+
+| Screened capacity fraction | Demand (MWh) | PV (MWh) | Residual import (MWh) | Residual export (MWh) | Demand matched (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0% | 34.798 | 0.000 | 34.798 | 0.000 | 0.0 |
+| 25% | 34.798 | 2.792 | 32.005 | 0.000 | 8.0 |
+| 50% | 34.798 | 5.585 | 29.745 | 0.532 | 14.5 |
+| 100% | 34.798 | 11.169 | 27.521 | 3.893 | 20.9 |
+
+*Central demand, 30 December 2026 13:00 to 1 January 2027 13:00 UTC. Values are rounded from the student-reported console output.* At full screened capacity, PV generation exceeds demand in some individual hours, yet the district still has residual import in other hours. The estimated matching covers 20.9% of demand in this winter snapshot. These are neither annual results nor measured energy or network congestion.
+
+#### Step 14 – Energy-balance visualisation (script prepared)
+
+[14_plot_energy_balance.py](code/14_plot_energy_balance.py) generates an SVG figure with the 48-hour demand and full-capacity PV profiles, day-ahead prices (unavailable intervals shaded), and demand matching/import/export comparisons for all four central capacity scenarios. The standard-library SVG generation and missing-price handling were tested with synthetic data. Local figure generation and inspection are pending.
 
 #### Further processing (planned)
 
-Historical annual PV generation execution, energy-balance visualisation, advice, API service and 3D dashboard remain to be implemented.
+Historical annual PV generation execution, local energy-balance figure generation, advice, API service and 3D dashboard remain to be implemented.
 
 ### Visualization
 
