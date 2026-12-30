@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1030" viewBox="0 0 1200 1030" role="img" aria-labelledby="title desc">
+<title id="title">Noetsele: 48-hour electricity balance and prices</title>
+<desc id="desc">Central demand, full screened PV scenario, market prices and capacity comparison.</desc>
+<rect width="1200" height="1030" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="42" y="43" font-size="30" fill="#172b39" font-weight="700" text-anchor="start">Noetsele | 48-hour electricity balance</text>
+<text x="42" y="70" font-size="15" fill="#526575" font-weight="400" text-anchor="start">30 Dec 2026 13:00 – 01 Jan 2027 13:00 UTC  •  Central demand scenario</text>
+<text x="42" y="108" font-size="21" fill="#172b39" font-weight="700" text-anchor="start">1  Hourly demand and PV generation</text>
+<line x1="670" y1="103" x2="700" y2="103" stroke="#314f82" stroke-width="4"/>
+<text x="709" y="108" font-size="14" fill="#172b39" font-weight="400" text-anchor="start">Estimated demand</text>
+<line x1="920" y1="103" x2="950" y2="103" stroke="#128267" stroke-width="4"/>
+<text x="959" y="108" font-size="14" fill="#172b39" font-weight="400" text-anchor="start">100% screened PV capacity</text>
+<text x="104" y="138" font-size="13" fill="#526575" font-weight="400" text-anchor="start">Hourly average power (MW)</text>
+<line x1="104" y1="343.0" x2="1150" y2="343.0" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="348.0" font-size="13" fill="#526575" font-weight="400" text-anchor="end">0</text>
+<line x1="104" y1="294.75" x2="1150" y2="294.75" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="299.75" font-size="13" fill="#526575" font-weight="400" text-anchor="end">0.625</text>
+<line x1="104" y1="246.5" x2="1150" y2="246.5" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="251.5" font-size="13" fill="#526575" font-weight="400" text-anchor="end">1.25</text>
+<line x1="104" y1="198.25" x2="1150" y2="198.25" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="203.25" font-size="13" fill="#526575" font-weight="400" text-anchor="end">1.875</text>
+<line x1="104" y1="150.0" x2="1150" y2="150.0" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="155.0" font-size="13" fill="#526575" font-weight="400" text-anchor="end">2.5</text>
+<line x1="104.0" y1="150" x2="104.0" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="104.0" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">30 Dec 13:00</text>
+<line x1="234.75" y1="150" x2="234.75" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="234.75" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">30 Dec 19:00</text>
+<line x1="365.5" y1="150" x2="365.5" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="365.5" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 01:00</text>
+<line x1="496.25" y1="150" x2="496.25" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="496.25" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 07:00</text>
+<line x1="627.0" y1="150" x2="627.0" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="627.0" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 13:00</text>
+<line x1="757.75" y1="150" x2="757.75" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="757.75" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 19:00</text>
+<line x1="888.5" y1="150" x2="888.5" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="888.5" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">01 Jan 01:00</text>
+<line x1="1019.25" y1="150" x2="1019.25" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="1019.25" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">01 Jan 07:00</text>
+<line x1="1150.0" y1="150" x2="1150.0" y2="343" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="1150.0" y="365" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">01 Jan 13:00</text>
+<rect x="539.8333333333333" y="178.71278339120002" width="21.791666666666742" height="105.76655068799997" fill="#128267" opacity="0.15"/>
+<rect x="561.625" y="245.558909612" width="21.791666666666742" height="38.92351806420001" fill="#128267" opacity="0.15"/>
+<rect x="583.4166666666667" y="266.14986314320004" width="21.791666666666515" height="17.526165235899953" fill="#128267" opacity="0.15"/>
+<rect x="627.0" y="267.188160606" width="21.79166666666663" height="18.393527520199996" fill="#128267" opacity="0.15"/>
+<rect x="1106.4166666666665" y="256.4614142236" width="21.791666666666742" height="30.828974235399983" fill="#128267" opacity="0.15"/>
+<rect x="1128.2083333333333" y="199.7606116176" width="21.791666666666742" height="89.08585939409997" fill="#128267" opacity="0.15"/>
+<path d="M 104.00 285.91 H 125.79 V 284.52 H 147.58 V 274.16 H 169.38 V 251.57 H 191.17 V 251.45 H 212.96 V 257.26 H 234.75 V 264.25 H 256.54 V 270.33 H 278.33 V 277.95 H 300.12 V 287.44 H 321.92 V 299.16 H 343.71 V 307.01 H 365.50 V 311.26 H 387.29 V 313.90 H 409.08 V 314.70 H 430.88 V 312.76 H 452.67 V 307.49 H 474.46 V 297.73 H 496.25 V 287.86 H 518.04 V 283.79 H 539.83 V 284.48 H 561.62 V 284.48 H 583.42 V 283.68 H 605.21 V 285.68 H 627.00 V 285.58 H 648.79 V 283.59 H 670.58 V 273.70 H 692.38 V 252.17 H 714.17 V 252.33 H 735.96 V 258.30 H 757.75 V 264.34 H 779.54 V 270.99 H 801.33 V 278.72 H 823.12 V 287.70 H 844.92 V 300.07 H 866.71 V 307.79 H 888.50 V 311.47 H 910.29 V 313.46 H 932.08 V 314.22 H 953.88 V 313.10 H 975.67 V 307.45 H 997.46 V 298.00 H 1019.25 V 289.82 H 1041.04 V 285.79 H 1062.83 V 286.71 H 1084.62 V 287.37 H 1106.42 V 287.29 H 1128.21 V 288.85 H 1150.00" fill="none" stroke="#314f82" stroke-width="2.7" stroke-linejoin="round"/>
+<path d="M 104.00 337.42 H 125.79 V 336.29 H 147.58 V 343.00 H 169.38 V 343.00 H 191.17 V 343.00 H 212.96 V 343.00 H 234.75 V 343.00 H 256.54 V 343.00 H 278.33 V 343.00 H 300.12 V 343.00 H 321.92 V 343.00 H 343.71 V 343.00 H 365.50 V 343.00 H 387.29 V 343.00 H 409.08 V 343.00 H 430.88 V 343.00 H 452.67 V 343.00 H 474.46 V 343.00 H 496.25 V 343.00 H 518.04 V 305.51 H 539.83 V 178.71 H 561.62 V 245.56 H 583.42 V 266.15 H 605.21 V 307.63 H 627.00 V 267.19 H 648.79 V 301.84 H 670.58 V 343.00 H 692.38 V 343.00 H 714.17 V 343.00 H 735.96 V 343.00 H 757.75 V 343.00 H 779.54 V 343.00 H 801.33 V 343.00 H 823.12 V 343.00 H 844.92 V 343.00 H 866.71 V 343.00 H 888.50 V 343.00 H 910.29 V 343.00 H 932.08 V 343.00 H 953.88 V 343.00 H 975.67 V 343.00 H 997.46 V 343.00 H 1019.25 V 343.00 H 1041.04 V 329.28 H 1062.83 V 299.35 H 1084.62 V 308.59 H 1106.42 V 256.46 H 1128.21 V 199.76 H 1150.00" fill="none" stroke="#128267" stroke-width="2.7" stroke-linejoin="round"/>
+<text x="42" y="394" font-size="21" fill="#172b39" font-weight="700" text-anchor="start">2  Dutch day-ahead wholesale prices</text>
+<text x="104" y="423" font-size="13" fill="#526575" font-weight="400" text-anchor="start">EUR/MWh</text>
+<line x1="104" y1="590.0" x2="1150" y2="590.0" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="595.0" font-size="13" fill="#526575" font-weight="400" text-anchor="end">0</text>
+<line x1="104" y1="551.25" x2="1150" y2="551.25" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="556.25" font-size="13" fill="#526575" font-weight="400" text-anchor="end">50</text>
+<line x1="104" y1="512.5" x2="1150" y2="512.5" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="517.5" font-size="13" fill="#526575" font-weight="400" text-anchor="end">100</text>
+<line x1="104" y1="473.75" x2="1150" y2="473.75" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="478.75" font-size="13" fill="#526575" font-weight="400" text-anchor="end">150</text>
+<line x1="104" y1="435.0" x2="1150" y2="435.0" stroke="#dce4e9" stroke-width="1"/>
+<text x="92" y="440.0" font-size="13" fill="#526575" font-weight="400" text-anchor="end">200</text>
+<line x1="104.0" y1="435" x2="104.0" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="104.0" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">30 Dec 13:00</text>
+<line x1="234.75" y1="435" x2="234.75" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="234.75" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">30 Dec 19:00</text>
+<line x1="365.5" y1="435" x2="365.5" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="365.5" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 01:00</text>
+<line x1="496.25" y1="435" x2="496.25" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="496.25" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 07:00</text>
+<line x1="627.0" y1="435" x2="627.0" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="627.0" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 13:00</text>
+<line x1="757.75" y1="435" x2="757.75" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="757.75" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">31 Dec 19:00</text>
+<line x1="888.5" y1="435" x2="888.5" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="888.5" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">01 Jan 01:00</text>
+<line x1="1019.25" y1="435" x2="1019.25" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="1019.25" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">01 Jan 07:00</text>
+<line x1="1150.0" y1="435" x2="1150.0" y2="590" stroke="#dce4e9" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="1150.0" y="612" font-size="12" fill="#526575" font-weight="400" text-anchor="middle">01 Jan 13:00</text>
+<rect x="844.9166666666666" y="435" width="21.791666666666742" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="866.7083333333334" y="435" width="21.79166666666663" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="888.5" y="435" width="21.79166666666663" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="910.2916666666666" y="435" width="21.791666666666742" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="932.0833333333334" y="435" width="21.79166666666663" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="953.875" y="435" width="21.79166666666663" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="975.6666666666666" y="435" width="21.791666666666742" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="997.4583333333334" y="435" width="21.79166666666663" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="1019.25" y="435" width="21.791666666666515" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="1041.0416666666665" y="435" width="21.79166666666697" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="1062.8333333333335" y="435" width="21.791666666666515" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="1084.625" y="435" width="21.791666666666515" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="1106.4166666666665" y="435" width="21.791666666666742" height="155" fill="#e7ebef" opacity="1"/>
+<rect x="1128.2083333333333" y="435" width="21.791666666666742" height="155" fill="#e7ebef" opacity="1"/>
+<path d="M 104.00 483.91 H 125.79 V 479.24 H 147.58 V 471.37 H 169.38 V 467.26 H 191.17 V 469.16 H 212.96 V 473.91 H 234.75 V 483.14 H 256.54 V 492.41 H 278.33 V 494.53 H 300.12 V 510.96 H 321.92 V 512.02 H 343.71 V 522.95 H 365.50 V 531.37 H 387.29 V 534.45 H 409.08 V 534.40 H 430.88 V 532.56 H 452.67 V 527.47 H 474.46 V 520.06 H 496.25 V 512.84 H 518.04 V 508.99 H 539.83 V 510.76 H 561.62 V 522.29 H 583.42 V 523.14 H 605.21 V 525.42 H 627.00 V 528.24 H 648.79 V 521.71 H 670.58 V 511.80 H 692.38 V 511.46 H 714.17 V 510.52 H 735.96 V 509.81 H 757.75 V 515.02 H 779.54 V 524.58 H 801.33 V 526.97 H 823.12 V 524.66 H 844.92" fill="none" stroke="#7851a0" stroke-width="2.7" stroke-linejoin="round"/>
+<text x="42" y="640" font-size="14" fill="#526575" font-weight="400" text-anchor="start">Available prices: 34/48 hours. Grey = unavailable; no extrapolation.</text>
+<text x="42" y="683" font-size="21" fill="#172b39" font-weight="700" text-anchor="start">3  Comparison of PV capacity scenarios</text>
+<line x1="620" y1="678" x2="650" y2="678" stroke="#128267" stroke-width="4"/>
+<text x="659" y="683" font-size="14" fill="#172b39" font-weight="400" text-anchor="start">District-matched demand</text>
+<line x1="890" y1="678" x2="920" y2="678" stroke="#859ab3" stroke-width="4"/>
+<text x="929" y="683" font-size="14" fill="#172b39" font-weight="400" text-anchor="start">Residual import</text>
+<text x="130" y="740" font-size="16" fill="#172b39" font-weight="700" text-anchor="end">0%</text>
+<rect x="147" y="724" width="0.0" height="22" fill="#128267" opacity="1"/>
+<rect x="147.0" y="724" width="690.0" height="22" fill="#859ab3" opacity="1"/>
+<text x="851" y="740" font-size="14" fill="#172b39" font-weight="700" text-anchor="start">0.0% matched</text>
+<text x="1010" y="740" font-size="14" fill="#b66a24" font-weight="400" text-anchor="start">0.00 MWh export</text>
+<text x="130" y="789" font-size="16" fill="#172b39" font-weight="700" text-anchor="end">25%</text>
+<rect x="147" y="773" width="55.367957015666356" height="22" fill="#128267" opacity="1"/>
+<rect x="202.36795701566635" y="773" width="634.6320429843336" height="22" fill="#859ab3" opacity="1"/>
+<text x="851" y="789" font-size="14" fill="#172b39" font-weight="700" text-anchor="start">8.0% matched</text>
+<text x="1010" y="789" font-size="14" fill="#b66a24" font-weight="400" text-anchor="start">0.00 MWh export</text>
+<text x="130" y="838" font-size="16" fill="#172b39" font-weight="700" text-anchor="end">50%</text>
+<rect x="147" y="822" width="100.1821144914871" height="22" fill="#128267" opacity="1"/>
+<rect x="247.18211449148708" y="822" width="589.817885508513" height="22" fill="#859ab3" opacity="1"/>
+<text x="851" y="838" font-size="14" fill="#172b39" font-weight="700" text-anchor="start">14.5% matched</text>
+<text x="1010" y="838" font-size="14" fill="#b66a24" font-weight="400" text-anchor="start">0.53 MWh export</text>
+<text x="130" y="887" font-size="16" fill="#172b39" font-weight="700" text-anchor="end">100%</text>
+<rect x="147" y="871" width="144.28163046101022" height="22" fill="#128267" opacity="1"/>
+<rect x="291.2816304610102" y="871" width="545.7183695389898" height="22" fill="#859ab3" opacity="1"/>
+<text x="851" y="887" font-size="14" fill="#172b39" font-weight="700" text-anchor="start">20.9% matched</text>
+<text x="1010" y="887" font-size="14" fill="#b66a24" font-weight="400" text-anchor="start">3.89 MWh export</text>
+<text x="147" y="922" font-size="14" fill="#526575" font-weight="400" text-anchor="start">Each bar represents the same 34.80 MWh modelled demand over 48 hours.</text>
+<line x1="42" y1="943" x2="1150" y2="943" stroke="#dce4e9" stroke-width="1"/>
+<text x="42" y="966" font-size="13" fill="#526575" font-weight="400" text-anchor="start">Modelled district-level matching, not measured consumption or physical grid flows. PV fractions are of screened capacity.</text>
+<text x="42" y="987" font-size="13" fill="#526575" font-weight="400" text-anchor="start">Sources: CBS, Energiedatawijzer, BAG, 3DBAG, Open-Meteo and Bundesnetzagentur | SMARD.de (CC BY 4.0).</text>
+<text x="42" y="1008" font-size="13" fill="#526575" font-weight="400" text-anchor="start">Wholesale prices exclude retail taxes and charges; demand reference excludes holiday-specific and current-temperature effects.</text>
+</g></svg>
