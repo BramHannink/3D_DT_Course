@@ -228,7 +228,7 @@ async function main(){
  function renderAdvice(){
   const panel=el("advice-result");panel.replaceChildren();
   const r=advice.find(r=>r.appliance===el("appliance").value&&r.objective===el("objective").value);
-  if(!r||r.status!=="available"){panel.textContent="No complete feasible window for this objective.";return;}
+  if(!r||r.status!=="available"){panel.textContent=el("objective").value==="lowest_wholesale_cost"?"No complete priced window available. Cost advice is withheld; try Solar surplus or Lowest import peak.":"No complete feasible window for this objective.";return;}
   const heading=document.createElement("strong"),body=document.createElement("p"),note=document.createElement("p");
   heading.textContent=localTime(r.start_utc);body.className="note";
   body.textContent=fmt(r.job_energy_kwh,2)+" kWh · "+r.duration_hours+" h · "+fmt(r.matched_district_surplus_pct,1)+"% of job matched to district surplus.";
