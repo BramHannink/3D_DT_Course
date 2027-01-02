@@ -59,4 +59,6 @@ Planned sources (not yet downloaded/integrated): Private reference Home Assistan
 
 Direct SMARD fallback: Dutch market price filter 256, source Bundesnetzagentur | SMARD.de ([website](https://www.smard.de/), CC BY 4.0). Student-reported snapshot 2026-12-30 13:03:52 UTC, 34 complete hourly prices and 14 unavailable. Four quarter-hour prices averaged to EUR/MWh, then converted to EUR/kWh. No extrapolation or household tariff assumptions.
 
-3D viewer geometry (script 17, execution pending): `models/3d/noetsele_lod22_geometry.json` is a selected LoD 2.2 derivative of the six source CityJSON tiles, retaining BAG identifiers, vertex positions relative to a shared RD/NAP origin, polygon rings and surface types. Attribution: © 3DBAG by tudelft3d and 3DGI (CC BY 4.0). Original files stay outside Git.
+3D viewer geometry (script 17, local execution successful; commit pending): `models/3d/noetsele_lod22_geometry.json` is a selected LoD 2.2 derivative of the six source CityJSON tiles, retaining BAG identifiers, vertex positions relative to a shared RD/NAP origin, polygon rings and surface types. Attribution: © 3DBAG by tudelft3d and 3DGI (CC BY 4.0). Original files stay outside Git.
+
+Student-reported export: 2,332 buildings, 2,333 ground surfaces, 32,345 wall surfaces, 7,092 roof surfaces (41,770 total); RD/NAP origin [227000, 486000, 0] m, 3.68 MiB. All per-building roof counts reconciled.
