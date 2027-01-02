@@ -105,6 +105,16 @@ def compute(demand_rows, weather_rows, pv_rows, price_rows):
             price = None
         else:
             raise ValueError("Inconsistent price status.")
+        # Old committed snapshots intentionally contain no consumer fields.
+        consumer_status=pr.get("consumer_price_status","unavailable")
+        consumer_count=int(pr.get("consumer_quarter_hours_available",0))
+        consumer_source=pr.get("consumer_price_source","")
+        if consumer_status=="available" and consumer_count==4 and consumer_source:
+            consumer=number(pr["consumer_eur_kwh"],False)
+        elif consumer_status=="unavailable" and 0<=consumer_count<4 and not pr.get("consumer_eur_kwh") and not consumer_source:
+            consumer=None
+        else:
+            raise ValueError("Inconsistent consumer price status.")
         for scenario, demand in zip(DEMANDS, estimates):
             for adoption in ADOPTIONS:
                 generation = full_pv * adoption/100
@@ -117,6 +127,8 @@ def compute(demand_rows, weather_rows, pv_rows, price_rows):
                     district_matched_kwh=local, residual_import_kwh=imported,
                     residual_export_kwh=exported, net_generation_minus_demand_kwh=generation-demand,
                     price_status=status, day_ahead_eur_kwh=price,
+                    consumer_price_status=consumer_status,consumer_eur_kwh=consumer,
+                    consumer_price_source=consumer_source,
                     indicative_net_wholesale_cost_eur=net_value))
     return result
 
@@ -132,6 +144,7 @@ def summarize(rows):
         result.append(dict(
             demand_scenario=scenario, pv_capacity_fraction_pct=adoption,
             hours=len(group), priced_hours=len(priced),
+            consumer_priced_hours=sum(r["consumer_price_status"]=="available" for r in group),
             demand_kwh=d, generation_kwh=g, district_matched_kwh=m,
             residual_import_kwh=total("residual_import_kwh"),
             residual_export_kwh=total("residual_export_kwh"),
@@ -170,6 +183,7 @@ def main():
                   f"export {r['residual_export_kwh']/1000:.3f} MWh | "
                   f"demand matched {r['demand_matched_pct']:.1f}%")
     print(f"Prices: {summary[0]['priced_hours']} of 48 hours; wholesale value only for priced hours.")
+    print(f"Consumer example prices: {summary[0]['consumer_priced_hours']} of 48 hours.")
     print("Saved: noetsele_energy_balance_hourly.csv and noetsele_energy_balance_summary.csv")
     print("Demand is a historical calendar reference, not measured or a trained forecast. "
           "Holiday and current temperature effects not modelled. No network constraints.")
