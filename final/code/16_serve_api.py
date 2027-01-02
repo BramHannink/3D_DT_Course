@@ -18,7 +18,7 @@ UTC=timezone.utc
 PREFIX="/api/v1"
 DEMANDS=("low","central","high")
 FRACTIONS=(0,25,50,100)
-OBJECTIVES=("lowest_wholesale_cost","max_district_surplus_use","lowest_window_import_peak")
+OBJECTIVES=("lowest_consumer_cost","lowest_wholesale_cost","max_district_surplus_use","lowest_window_import_peak")
 APPLIANCES=("dishwasher","washing_machine","tumble_dryer","electric_vehicle")
 
 def timestamp(s):
@@ -54,6 +54,19 @@ def load(base):
                  "indicative_net_wholesale_cost_eur"),
         integer=("pv_capacity_fraction_pct","reference_samples"),
         optional=("day_ahead_eur_kwh","indicative_net_wholesale_cost_eur"))
+    consumer_schema="consumer_price_status" in hourly[0]
+    for r in hourly:
+        status=r.get("consumer_price_status","unavailable")
+        price=r.get("consumer_eur_kwh","")
+        source=r.get("consumer_price_source","")
+        if status=="available" and price not in ("",None) and source:
+            r["consumer_eur_kwh"]=num(price)
+        elif status=="unavailable" and price in ("",None) and not source:
+            r["consumer_eur_kwh"]=None
+        else:
+            raise ValueError("Invalid consumer price row")
+        r["consumer_price_status"]=status
+        r["consumer_price_source"]=source or None
     summaries=read(base,"noetsele_energy_balance_summary.csv",
         numeric=("demand_kwh","generation_kwh","district_matched_kwh","residual_import_kwh",
                  "residual_export_kwh","demand_matched_pct","generation_matched_pct",
@@ -82,17 +95,23 @@ def load(base):
         if [r["timestamp_utc"] for r in g]!=ref_times: raise ValueError("Scenario windows differ")
     for r in summaries:
         g=groups[scen(r)]
+        n=sum(x["consumer_price_status"]=="available" for x in g)
+        if r.get("consumer_priced_hours") not in ("",None) and int(r["consumer_priced_hours"])!=n:
+            raise ValueError("Consumer price coverage mismatch")
+        r["consumer_priced_hours"]=n
         for k in ("demand_kwh","generation_kwh","district_matched_kwh","residual_import_kwh","residual_export_kwh"):
             if abs(math.fsum(x[k] for x in g)-r[k])>0.01:
                 raise ValueError(f"Summary mismatch: {k}")
-    expected_advice={(d,a,j,o) for d,a in expected for j in APPLIANCES for o in OBJECTIVES}
+    objectives=OBJECTIVES if consumer_schema or any(r["objective"]=="lowest_consumer_cost" for r in advice) else OBJECTIVES[1:]
+    expected_advice={(d,a,j,o) for d,a in expected for j in APPLIANCES for o in objectives}
     seen=set()
     numeric_advice=("job_energy_kwh","matched_district_surplus_kwh","matched_district_surplus_pct",
         "incremental_import_kwh","window_peak_import_kw","full_remaining_horizon_peak_import_kw",
         "baseline_remaining_horizon_peak_import_kw","wholesale_energy_cost_proxy_eur",
         "hours_after_first_feasible_start","reference_wholesale_cost_proxy_eur",
         "wholesale_cost_proxy_saving_vs_reference_eur","additional_surplus_use_vs_reference_kwh",
-        "window_import_peak_difference_vs_reference_kw")
+        "window_import_peak_difference_vs_reference_kw","consumer_energy_cost_eur",
+        "reference_consumer_cost_eur","consumer_cost_saving_vs_reference_eur")
     for r in advice:
         if (r["weather_retrieved_utc"],r["price_retrieved_utc"])!=(w,p):
             raise ValueError("Advice snapshot mismatch; rerun script 15")
@@ -103,8 +122,14 @@ def load(base):
             r[field]=num(r[field]) if r.get(field) not in ("",None) else None
         for field in ("pv_capacity_fraction_pct","duration_hours","candidate_windows"):
             r[field]=int(r[field])
-        for field in ("start_utc","end_utc","reference_start_utc","price_coverage"):
+        for field in ("start_utc","end_utc","reference_start_utc","price_coverage","consumer_price_coverage"):
             if not r.get(field): r[field]=None
+        if r["consumer_price_coverage"]=="complete" and r["consumer_energy_cost_eur"] is None:
+            raise ValueError("Complete retail advice missing cost")
+        if r["consumer_price_coverage"]!="complete" and r["consumer_energy_cost_eur"] is not None:
+            raise ValueError("Incomplete retail advice has cost")
+        if r["objective"]=="lowest_consumer_cost" and r["status"]=="available" and r["consumer_price_coverage"]!="complete":
+            raise ValueError("Consumer objective without complete prices")
         if r["status"]=="available" and not r["start_utc"]:
             raise ValueError("Advice missing start")
     if seen!=expected_advice: raise ValueError("Incomplete advice inventory")
@@ -163,7 +188,7 @@ def dispatch(data,path):
         return 200,{"snapshot":snapshot(data),**payload}
     if route in ("/",PREFIX):
         params(())
-        return response({"title":"Noetsele Energy Digital Twin API","version":"1.0","endpoints":ROUTES,
+        return response({"title":"Noetsele Energy Digital Twin API","version":"1.1","endpoints":ROUTES,
           "limitations":"Modelled estimates; not observed supply, household bills, or physical grid flows."})
     if route==PREFIX+"/health":
         params(())
@@ -182,7 +207,7 @@ def dispatch(data,path):
         if obj is not None and obj not in OBJECTIVES: raise ValueError("Invalid objective")
         items=[r for r in data["advice"] if r["demand_scenario"]==d and r["pv_capacity_fraction_pct"]==a
                and (app is None or r["appliance"]==app) and (obj is None or r["objective"]==obj)]
-        return response({"items":items,"notice":"Stored-snapshot example schedules, not live notifications or household tariffs."})
+        return response({"items":items,"notice":"Example schedules; retail estimate uses EnergyZero all-in, full job grid purchase, not a household contract or live notification."})
     if route==PREFIX+"/buildings":
         params(())
         return response({"count":len(data["buildings"]),"items":list(data["buildings"].values())})
