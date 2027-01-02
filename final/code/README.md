@@ -21,7 +21,8 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [14_plot_energy_balance.py](14_plot_energy_balance.py) | Hourly and summary balance CSVs | `07_energy_balance.svg` | Executed; committed SVG inspected |
 | [15_generate_energy_advice.py](15_generate_energy_advice.py) | Hourly energy balance CSV | Ranked example job recommendations and candidate windows | Executed locally; outputs committed |
 | [16_serve_api.py](16_serve_api.py) | Balance, recommendations and building CSVs | Local REST/JSON endpoints | HTTP-tested; student browser health/index verified |
-| [17_export_3d_geometry.py](17_export_3d_geometry.py) | Original CityJSON tiles, roof coverage and PV building inventory | `models/3d/noetsele_lod22_geometry.json` | Synthetic tests passed; original-tile run pending |
+| [17_export_3d_geometry.py](17_export_3d_geometry.py) | Original CityJSON tiles, roof coverage and PV building inventory | `models/3d/noetsele_lod22_geometry.json` | Executed locally; 2,332 buildings and 41,770 surfaces |
+| [18_serve_viewer.py](18_serve_viewer.py) | Geometry JSON, existing API data, [viewer HTML](../viewer/index.html) | Local interactive 3D viewer and geometry endpoint | HTTP and JS syntax tests passed; local WebGL test pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -46,6 +47,8 @@ Run script 15 outside QGIS: `python -u final/code/15_generate_energy_advice.py` 
 Run script 16 outside QGIS: `python -u final/code/16_serve_api.py`. Open `http://127.0.0.1:8000/api/v1` for the endpoint list. Use `/health`, `/scenarios`, `/hourly?demand=central&pv=100`, `/advice?demand=central&pv=100`, `/buildings` and `/buildings/{bag_id}` under the API prefix. Optional appliance and objective query filters apply to advice. This read-only local standard-library service has no pip dependencies. It cannot provide fresh forecasts without re-running data scripts and restarting. Stop with Ctrl+C; use `--port 8001` if needed. No public deployment or network exposure.
 
 Run script 17 outside QGIS: `python -u final/code/17_export_3d_geometry.py`. Enter the folder containing the six original CityJSON tiles when asked (or provide `--tiles`). It supports compressed and uncompressed files, keeps polygon rings/holes and semantic surface types, and requires exact per-building roof count reconciliation. The output is custom viewer JSON in local RD/NAP coordinates, not a rendered or triangulated model yet. Source: © 3DBAG by tudelft3d and 3DGI, CC BY 4.0.
+
+Run script 18 outside QGIS: `python -u final/code/18_serve_viewer.py`. Stop script 16 first (Ctrl+C). Open `http://127.0.0.1:8000/viewer` manually. Pinned Three.js 0.160.1 loads via jsDelivr (browser internet access required); Python requires no new package. The browser triangulates the exported polygon rings and joins building attributes by BAG ID. Use the layer selector and click buildings. Check rendered building count and skipped surface count; capture visual evidence after verification. The API routes remain available at the same origin. The stored forecast from 30 December is expired and explicitly labelled.
 
 ## Next implementation stages
 
