@@ -5,7 +5,7 @@ Default is a reproducible snapshot demonstration, NOT current advice.
 Use --live for remaining forecast hours (fails when the window is expired).
 Optional --deadline ISO timestamp with UTC offset, applies to all example jobs.
 Each job is evaluated independently, as additional load, not a simultaneous
-district-wide schedule. Costs are wholesale energy proxies, not bills.
+district-wide schedule. Costs are wholesale proxies and illustrative consumer energy charges (assuming full job grid purchase), not bills.
 """
 import argparse
 import csv
@@ -24,7 +24,7 @@ JOBS = {
     "tumble_dryer": (1.0, 1.0),
     "electric_vehicle": (5.5, 5.5, 5.5, 5.5),
 }
-OBJECTIVES = ("lowest_wholesale_cost", "max_district_surplus_use", "lowest_window_import_peak")
+OBJECTIVES = ("lowest_consumer_cost", "lowest_wholesale_cost", "max_district_surplus_use", "lowest_window_import_peak")
 
 def timestamp(s):
     t = datetime.fromisoformat(s)
@@ -63,7 +63,14 @@ def prepare(rows):
             price=None
         else:
             raise ValueError("Inconsistent price availability.")
-        groups[r["demand_scenario"],int(r["pv_capacity_fraction_pct"])].append((t,imp,exp,price))
+        consumer_status=r.get("consumer_price_status","unavailable")
+        if consumer_status=="available" and r.get("consumer_price_source"):
+            consumer=number(r["consumer_eur_kwh"],False)
+        elif consumer_status=="unavailable" and not r.get("consumer_eur_kwh"):
+            consumer=None
+        else:
+            raise ValueError("Inconsistent consumer availability.")
+        groups[r["demand_scenario"],int(r["pv_capacity_fraction_pct"])].append((t,imp,exp,price,consumer))
     if len(snapshots)!=1 or set(groups)!={(d,a) for d in ("low","central","high") for a in (0,25,50,100)}:
         raise ValueError("Expected one snapshot and 12 energy-balance scenarios.")
     weather,prices=next(iter(snapshots))
@@ -74,7 +81,7 @@ def prepare(rows):
         if len(times)!=48 or any(t!=times[0]+i*HOUR for i,t in enumerate(times)):
             raise ValueError("Expected 48 contiguous UTC hours per scenario.")
         if ref is None: ref=group
-        elif [(r[0],r[3]) for r in group]!=[(r[0],r[3]) for r in ref]:
+        elif [(r[0],r[3],r[4]) for r in group]!=[(r[0],r[3],r[4]) for r in ref]:
             raise ValueError("Scenario time/price mismatch.")
     return groups,weather,prices
 
@@ -85,6 +92,8 @@ def evaluate(window, profile, base_peak):
     window_peak=max(r[1]+max(q-r[2],0) for r,q in zip(window,profile))
     prices=[r[3] for r in window]
     cost=sum(q*p for q,p in zip(profile,prices)) if all(p is not None for p in prices) else None
+    consumer_prices=[r[4] for r in window]
+    consumer_cost=math.fsum(q*p for q,p in zip(profile,consumer_prices)) if all(p is not None for p in consumer_prices) else None
     return dict(start_utc=window[0][0].isoformat(),end_utc=(window[-1][0]+HOUR).isoformat(),
                 job_energy_kwh=energy,matched_district_surplus_kwh=matched,
                 matched_district_surplus_pct=100*matched/energy,
@@ -92,7 +101,9 @@ def evaluate(window, profile, base_peak):
                 full_remaining_horizon_peak_import_kw=max(base_peak,window_peak),
                 baseline_remaining_horizon_peak_import_kw=base_peak,
                 price_coverage="complete" if cost is not None else "incomplete",
-                wholesale_energy_cost_proxy_eur=cost)
+                wholesale_energy_cost_proxy_eur=cost,
+                consumer_price_coverage="complete" if consumer_cost is not None else "incomplete",
+                consumer_energy_cost_eur=consumer_cost)
 
 def keys(objective, c):
     cost=c["wholesale_energy_cost_proxy_eur"]
@@ -100,6 +111,8 @@ def keys(objective, c):
     cheap=(cost is None, cost if cost is not None else 0)
     surplus=-round(c["matched_district_surplus_kwh"],9)
     peak=round(c["window_peak_import_kw"],9)
+    if objective=="lowest_consumer_cost":
+        return (round(c["consumer_energy_cost_eur"],9),surplus,peak,c["start_utc"])
     if objective=="lowest_wholesale_cost":
         return (round(cost,9),surplus,peak,c["start_utc"])
     if objective=="max_district_surplus_use":
@@ -135,8 +148,9 @@ def plan(rows, as_of=None, deadline=None):
             candidates.extend(dict(meta,**c) for c in windows)
             reference=windows[0] if windows else None
             priced=[c for c in windows if c["price_coverage"]=="complete"]
+            consumer_priced=[c for c in windows if c["consumer_price_coverage"]=="complete"]
             for objective in OBJECTIVES:
-                pool=priced if objective=="lowest_wholesale_cost" else windows
+                pool=consumer_priced if objective=="lowest_consumer_cost" else priced if objective=="lowest_wholesale_cost" else windows
                 best=min(pool,key=lambda c:keys(objective,c)) if pool else None
                 if best is None:
                     results.append(dict(meta,objective=objective,status="no_feasible_window",
@@ -144,9 +158,13 @@ def plan(rows, as_of=None, deadline=None):
                     continue
                 rc=reference["wholesale_energy_cost_proxy_eur"]
                 bc=best["wholesale_energy_cost_proxy_eur"]
+                consumer_ref=reference["consumer_energy_cost_eur"]
+                consumer_best=best["consumer_energy_cost_eur"]
                 results.append(dict(meta,objective=objective,status="available",candidate_windows=len(pool),
                                     **best,reference_start_utc=reference["start_utc"],
                                     reference_wholesale_cost_proxy_eur=rc,
+                                    reference_consumer_cost_eur=consumer_ref,
+                                    consumer_cost_saving_vs_reference_eur=consumer_ref-consumer_best if consumer_ref is not None and consumer_best is not None else None,
                                     wholesale_cost_proxy_saving_vs_reference_eur=rc-bc if rc is not None and bc is not None else None,
                                     additional_surplus_use_vs_reference_kwh=best["matched_district_surplus_kwh"]-reference["matched_district_surplus_kwh"],
                                     window_import_peak_difference_vs_reference_kw=best["window_peak_import_kw"]-reference["window_peak_import_kw"]))
@@ -187,9 +205,10 @@ def main():
         cost=r["wholesale_energy_cost_proxy_eur"]
         print(f"  {r['appliance']} | {r['objective']} | {r['start_utc']} | "
               f"surplus {r['matched_district_surplus_pct']:.1f}% | wholesale proxy "
-              + (f"EUR {cost:.2f}" if cost is not None else "unavailable"))
+              + (f"EUR {cost:.2f}" if cost is not None else "unavailable")
+              + " | consumer example " + (f"EUR {r['consumer_energy_cost_eur']:.2f}" if r["consumer_energy_cost_eur"] is not None else "unavailable"))
     print("Saved: noetsele_energy_advice.csv and noetsele_energy_advice_candidates.csv")
-    print("Single-job independent schedules; no household PV allocation, network constraints or retail tariffs.")
+    print("Single-job independent schedules; consumer costs assume all job energy purchased at the EnergyZero example tariff, not a household bill. District PV match is separate.")
 
 if __name__=="__main__":
     main()
