@@ -35,8 +35,8 @@ header{flex:0 0 auto;min-height:70px;padding:12px 24px}main{flex:1;min-height:0;
 .workspace{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
 .map{min-height:0}aside{min-height:0;scrollbar-width:thin}aside section{flex-shrink:0}
 .timeline{padding:12px 16px}.timeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.timeline-head h2{margin:0}.timeline-head span{font-size:12px;color:var(--muted)}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:10px 0}
-.kpi{background:#f1f6f5;padding:7px 9px;border-radius:6px;min-width:0}.kpi span{display:block;color:var(--muted);font-size:11px}.kpi b{font-size:17px;font-weight:650;white-space:nowrap;letter-spacing:-.4px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0}
+.kpi{background:#f1f6f5;padding:7px 9px;border-radius:6px;min-width:0}.kpi span{display:block;color:var(--muted);font-size:11px}.kpi b{font-size:clamp(12px,1.1vw,17px);font-weight:650;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.4px}
 #hour-chart{width:100%;height:100px;display:block;cursor:crosshair}#hour{width:100%;accent-color:var(--teal);display:block;margin:5px 0 0}
 .chart-legend{font-size:11px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
 .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
@@ -61,11 +61,11 @@ header{flex:0 0 auto;min-height:70px;padding:12px 24px}main{flex:1;min-height:0;
 </div>
 <section class="timeline" aria-label="Hourly district energy balance">
 <div class="timeline-head"><h2>District energy balance · 48 hours</h2><span id="hour-label">Loading forecast…</span></div>
-<div class="kpis"><div class="kpi"><span>Demand</span><b id="k-demand">—</b></div><div class="kpi"><span>PV generation</span><b id="k-pv">—</b></div><div class="kpi"><span>Residual import</span><b id="k-import">—</b></div><div class="kpi"><span>Residual export</span><b id="k-export">—</b></div><div class="kpi"><span>Wholesale price</span><b id="k-price">—</b></div></div>
+<div class="kpis"><div class="kpi"><span>Demand</span><b id="k-demand">—</b></div><div class="kpi"><span>PV generation</span><b id="k-pv">—</b></div><div class="kpi"><span>Residual import</span><b id="k-import">—</b></div><div class="kpi"><span>Residual export</span><b id="k-export">—</b></div><div class="kpi"><span>Wholesale price</span><b id="k-price">—</b></div><div class="kpi"><span>Consumer price¹</span><b id="k-consumer">—</b></div></div>
 <svg id="hour-chart" viewBox="0 0 800 100" preserveAspectRatio="none" aria-label="Hourly average demand and PV generation curves"></svg>
 <div class="chart-legend"><span><span style="color:#314f82">━</span> Demand &nbsp; <span style="color:#128267">━</span> PV generation (MW)</span><span>Grey shading = price unavailable</span></div>
 <input id="hour" type="range" min="0" max="47" step="1" value="0" aria-label="Forecast hour" disabled>
-<p class="note" id="summary">Waiting for scenario data…</p>
+<p class="note" id="summary">Waiting for scenario data…</p><p class="note">¹ EnergyZero all-in example, incl. VAT and surcharges. Not your contract.</p>
 </section>
 </div>
 <aside>
@@ -76,7 +76,7 @@ header{flex:0 0 auto;min-height:70px;padding:12px 24px}main{flex:1;min-height:0;
 <div id="legend"></div>
 <div class="numbers"><div><b id="buildings">—</b><span>Buildings</span></div><div><b id="capacity">—</b><span>Scenario PV · MWp</span></div></div>
 </section>
-<section><h2>Flexible energy use</h2><div class="controls-grid"><div><label for="appliance">Appliance</label><select id="appliance"><option value="dishwasher">Dishwasher</option><option value="washing_machine">Washing machine</option><option value="tumble_dryer">Dryer</option><option value="electric_vehicle">Electric car</option></select></div><div><label for="objective">Objective</label><select id="objective"><option value="lowest_wholesale_cost">Lowest price</option><option value="max_district_surplus_use">Solar surplus</option><option value="lowest_window_import_peak">Lowest import peak</option></select></div></div><div id="advice-result" role="status">Waiting for advice…</div><p class="note" style="margin-top:8px">Independent example jobs. District surplus is not household PV availability; prices exclude retail charges.</p></section>
+<section><h2>Flexible energy use</h2><div class="controls-grid"><div><label for="appliance">Appliance</label><select id="appliance"><option value="dishwasher">Dishwasher</option><option value="washing_machine">Washing machine</option><option value="tumble_dryer">Dryer</option><option value="electric_vehicle">Electric car</option></select></div><div><label for="objective">Objective</label><select id="objective"><option value="lowest_consumer_cost">Lowest consumer cost</option><option value="lowest_wholesale_cost">Lowest wholesale cost</option><option value="max_district_surplus_use">Solar surplus</option><option value="lowest_window_import_peak">Lowest import peak</option></select></div></div><div id="advice-result" role="status">Waiting for advice…</div><p class="note" style="margin-top:8px">Independent example jobs. Consumer cost assumes all job energy is bought from the grid at the EnergyZero example tariff; district surplus is not household PV or a bill discount.</p></section>
 <section id="selection"><h2>Building details</h2><p class="note" id="placeholder">Click a building in the 3D model to view its PV and demand estimates.</p><dl id="details" hidden></dl></section>
 <section><h2>Data snapshot</h2><p class="note" id="snapshot">Waiting for the local API.</p><p class="note" id="geometry-status" style="margin-top:9px"></p></section>
 <section><h2>Model scope</h2><p class="note">Screened PV capacity is potential, not installed capacity. Demand is estimated from reference data. Forecast is a stored 48-hour scenario scaled by the selected PV fraction. No individual consumption is measured. Terrain, roads and obstructions are not modelled in this view.</p><p class="note" style="margin-top:9px">© 3DBAG by tudelft3d and 3DGI (CC BY 4.0) · CBS · BAG · Open-Meteo · Energiedatawijzer.</p></section>
@@ -218,6 +218,7 @@ async function main(){
   el("hour-label").textContent=localTime(r.timestamp_utc)+" · hour "+(i+1)+"/48";
   for(const [id,key] of [["k-demand","demand_kwh"],["k-pv","generation_kwh"],["k-import","residual_import_kwh"],["k-export","residual_export_kwh"]])el(id).textContent=fmt(r[key]/1000,2)+" MW";
   el("k-price").textContent=finite(r.day_ahead_eur_kwh)?"€"+r.day_ahead_eur_kwh.toFixed(3)+"/kWh":"Unavailable";
+  el("k-consumer").textContent=finite(r.consumer_eur_kwh)?"€"+r.consumer_eur_kwh.toFixed(3)+"/kWh":"Unavailable";
   const chart=el("hour-chart");chart.replaceChildren();
   const max=Math.max(.1,...hourly.flatMap(r=>[r.demand_kwh,r.generation_kwh]))*1.08,x=j=>14+j*772/48,y=v=>90-80*v/max;
   for(let j=0;j<48;j++)if(hourly[j].price_status!=="available")chart.append(svg("rect",{x:x(j),y:8,width:772/48,height:82,fill:"#e5eaec"}));
@@ -234,13 +235,23 @@ async function main(){
  function renderAdvice(){
   const panel=el("advice-result");panel.replaceChildren();
   const r=advice.find(r=>r.appliance===el("appliance").value&&r.objective===el("objective").value);
-  if(!r||r.status!=="available"){panel.textContent=el("objective").value==="lowest_wholesale_cost"?"No complete priced window available. Cost advice is withheld; try Solar surplus or Lowest import peak.":"No complete feasible window for this objective.";return;}
+  if(!r||r.status!=="available"){panel.textContent=["lowest_consumer_cost","lowest_wholesale_cost"].includes(el("objective").value)?"No complete priced window available for this tariff. Try Solar surplus or Lowest import peak.":"No complete feasible window for this objective.";return;}
   const heading=document.createElement("strong"),body=document.createElement("p"),note=document.createElement("p");
   heading.textContent=localTime(r.start_utc);body.className="note";
   body.textContent=fmt(r.job_energy_kwh,2)+" kWh · "+r.duration_hours+" h · "+fmt(r.matched_district_surplus_pct,1)+"% of job matched to district surplus.";
   note.className="note";note.style.marginTop="6px";
-  note.textContent="Wholesale cost proxy: "+(finite(r.wholesale_energy_cost_proxy_eur)?"€"+r.wholesale_energy_cost_proxy_eur.toFixed(2):"unavailable")+". "+(new Date(r.start_utc)<=new Date()?"Historical example; start time passed.":"Stored snapshot example, not a live alert.");
-  panel.append(heading,body,note);
+  const money=n=>finite(n)?"€"+n.toFixed(2):"Unavailable";
+  const costs=document.createElement("dl");
+  for(const [label,value] of [
+   ["Wholesale cost proxy",money(r.wholesale_energy_cost_proxy_eur)],
+   ["Consumer appliance cost (example)",money(r.consumer_energy_cost_eur)],
+   ["Consumer cost at first feasible start",money(r.reference_consumer_cost_eur)],
+   ["Consumer saving vs first start",finite(r.consumer_cost_saving_vs_reference_eur)?(r.consumer_cost_saving_vs_reference_eur<0?"−€"+Math.abs(r.consumer_cost_saving_vs_reference_eur).toFixed(2):money(r.consumer_cost_saving_vs_reference_eur)):"Unavailable"]
+  ]){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=value;costs.append(dt,dd);}
+  const now=new Date(),start=new Date(r.start_utc);
+  const wait=(start-now)/3600000;
+  note.textContent=wait<=0?"Historical example; start time passed.":"Starts in about "+fmt(wait,1)+" hours. Forecast advice, not a live alert.";
+  panel.append(heading,body,costs,note);
  }
  el("appliance").onchange=renderAdvice;el("objective").onchange=renderAdvice;
  async function scenarioChanged(){
@@ -248,7 +259,7 @@ async function main(){
   pvFraction=pv/100;demandScenario=ds;el("capacity").textContent=fmt(totalCapacity*pvFraction,2);show(selected);
   hourly=[];advice=[];el("hour").disabled=true;el("hour-chart").replaceChildren();
   el("hour-label").textContent="Loading…";el("summary").textContent="Loading scenario…";el("advice-result").textContent="Loading advice…";
-  for(const id of ["k-demand","k-pv","k-import","k-export","k-price"])el(id).textContent="—";
+  for(const id of ["k-demand","k-pv","k-import","k-export","k-price","k-consumer"])el(id).textContent="—";
   try{
    const query="?demand="+encodeURIComponent(ds)+"&pv="+pv;
    const [hours,res]=await Promise.all([get("/api/v1/hourly"+query),get("/api/v1/advice"+query)]);
@@ -257,7 +268,7 @@ async function main(){
    if(hours.items.length!==48)throw Error("Expected 48 scenario hours");
    hourly=hours.items;advice=res.items;el("hour").disabled=false;
    const sum=k=>hourly.reduce((s,r)=>s+r[k],0)/1000;
-   el("summary").textContent="48h totals: "+fmt(sum("demand_kwh"),2)+" MWh demand · "+fmt(sum("generation_kwh"),2)+" MWh PV · "+fmt(100*sum("district_matched_kwh")/sum("demand_kwh"),1)+"% matched · "+hourly.filter(r=>r.price_status==="available").length+"/48 priced hours.";
+   el("summary").textContent="48h totals: "+fmt(sum("demand_kwh"),2)+" MWh demand · "+fmt(sum("generation_kwh"),2)+" MWh PV · "+fmt(100*sum("district_matched_kwh")/sum("demand_kwh"),1)+"% matched · "+hourly.filter(r=>r.price_status==="available").length+"/48 wholesale · "+hourly.filter(r=>r.consumer_price_status==="available").length+"/48 consumer-priced hours.";
    renderHour();renderAdvice();
   }catch(e){if(token===sequence){el("summary").textContent="Scenario error: "+e.message;el("advice-result").textContent="No data loaded.";}}
  }
