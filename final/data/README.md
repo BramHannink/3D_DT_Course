@@ -62,3 +62,5 @@ Direct SMARD fallback: Dutch market price filter 256, source Bundesnetzagentur |
 3D viewer geometry (script 17, local execution successful; commit pending): `models/3d/noetsele_lod22_geometry.json` is a selected LoD 2.2 derivative of the six source CityJSON tiles, retaining BAG identifiers, vertex positions relative to a shared RD/NAP origin, polygon rings and surface types. Attribution: © 3DBAG by tudelft3d and 3DGI (CC BY 4.0). Original files stay outside Git.
 
 Student-reported export: 2,332 buildings, 2,333 ground surfaces, 32,345 wall surfaces, 7,092 roof surfaces (41,770 total); RD/NAP origin [227000, 486000, 0] m, 3.68 MiB. All per-building roof counts reconciled.
+
+Live refresh (step 20): local generated snapshots are outside Git under `~/Noetsele_live_snapshots`. Each successful snapshot contains copies of static input files, scripts, refreshed weather/PV/price/balance/advice outputs and a manifest of SHA256 hashes and forecast/retrieval timestamps. The `latest.json` pointer is replaced only after validation. The 30 December evidence in `processed/` remains unchanged. Live execution is pending.
