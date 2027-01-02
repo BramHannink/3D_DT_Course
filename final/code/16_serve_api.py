@@ -197,7 +197,7 @@ def handler(data):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             try:
-                status,payload=dispatch(data,self.path)
+                status,payload=dispatch(data() if callable(data) else data,self.path)
             except ValueError as exc:
                 status,payload=400,{"error":str(exc)}
             raw=json.dumps(payload,ensure_ascii=False,allow_nan=False).encode("utf-8")
