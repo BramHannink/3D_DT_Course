@@ -87,6 +87,10 @@ const el=id=>document.getElementById(id);
 const status=(message,error=false)=>{el("status").textContent=message;el("status").classList.toggle("error",error);};
 const finite=v=>typeof v==="number"&&Number.isFinite(v);
 const fmt=(v,d=1)=>finite(v)?v.toLocaleString("en-GB",{maximumFractionDigits:d}):"Not modelled";
+const snapshotKey=s=>s.weather_retrieved_utc+"|"+s.price_retrieved_utc+"|"+s.window_start_utc;
+const preservedControls=["metric","demand-scenario","pv-scenario","appliance","objective"];
+function restoreControls(){try{const saved=JSON.parse(sessionStorage.getItem("noetsele-controls")||"{}");for(const id of preservedControls){const v=saved[id];if([...el(id).options].some(o=>o.value===v))el(id).value=v;}}catch(e){}}
+function saveControls(){try{sessionStorage.setItem("noetsele-controls",JSON.stringify(Object.fromEntries(preservedControls.map(id=>[id,el(id).value]))));}catch(e){}}
 const get=async path=>{const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw Error(path+" returned "+r.status);return r.json();};
 const colors=["#9ca8aa","#d7edbc","#96c88e","#4ca78c","#188275","#12525e"];
 let pvFraction=1,demandScenario="central";
@@ -99,6 +103,8 @@ const layers={
 async function main(){
  const [THREE,{OrbitControls}]=await Promise.all([import("three"),import("three/addons/controls/OrbitControls.js")]);
  const [data,attributes]=await Promise.all([get("/api/v1/geometry"),get("/api/v1/buildings")]);
+ const activeSnapshot=snapshotKey(attributes.snapshot);
+ restoreControls();for(const id of preservedControls)el(id).addEventListener("change",saveControls);
  const bmap=new Map(attributes.items.map(b=>[b.bag_id,b]));
  if(data.buildings.length!==bmap.size||data.buildings.some(b=>!bmap.has(b.bag_id)))throw Error("Geometry and energy BAG IDs do not match");
  const scene=new THREE.Scene();scene.background=new THREE.Color("#e4ecea");
@@ -247,6 +253,7 @@ async function main(){
    const query="?demand="+encodeURIComponent(ds)+"&pv="+pv;
    const [hours,res]=await Promise.all([get("/api/v1/hourly"+query),get("/api/v1/advice"+query)]);
    if(token!==sequence)return;
+   if(snapshotKey(hours.snapshot)!==activeSnapshot||snapshotKey(res.snapshot)!==activeSnapshot){saveControls();location.reload();return;}
    if(hours.items.length!==48)throw Error("Expected 48 scenario hours");
    hourly=hours.items;advice=res.items;el("hour").disabled=false;
    const sum=k=>hourly.reduce((s,r)=>s+r[k],0)/1000;
@@ -257,6 +264,9 @@ async function main(){
  el("demand-scenario").onchange=scenarioChanged;el("pv-scenario").onchange=scenarioChanged;await scenarioChanged();
  const snap=attributes.snapshot;
  el("snapshot").textContent=(snap.forecast_window_expired?"Historical / expired snapshot. ":"Stored forecast snapshot. ")+snap.window_start_utc.replace("T"," ").slice(0,16)+" UTC – "+snap.window_end_utc.replace("T"," ").slice(0,16)+" UTC.";
+ const showSnapshot=s=>{el("snapshot").textContent=(s.forecast_window_expired?"Historical / expired snapshot. ":"Stored forecast snapshot. ")+s.window_start_utc.replace("T"," ").slice(0,16)+" UTC – "+s.window_end_utc.replace("T"," ").slice(0,16)+" UTC. Checks for new snapshots every 30 s.";};
+ showSnapshot(snap);
+ let polling=false;setInterval(async()=>{if(polling)return;polling=true;try{const health=await get("/api/v1/health");if(snapshotKey(health.snapshot)!==activeSnapshot){saveControls();location.reload();return;}showSnapshot(health.snapshot);}catch(e){ /* retain last valid snapshot on temporary connection loss */ }finally{polling=false;}},30000);
  el("geometry-status").textContent=fmt(faceOwners.length,0)+" triangles · "+fmt(skipped,0)+" surfaces skipped ("+fmt(skippedRoof,0)+" roofs).";
  if(skipped)el("geometry-status").classList.add("error");
  el("load").hidden=true;status(rendered+" / "+data.building_count+" buildings rendered"+(skipped?" · geometry warnings":""));
