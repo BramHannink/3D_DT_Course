@@ -77,7 +77,7 @@ def refresh(root=ROOT,final=FINAL,run=subprocess.run,api=None):
         model=mod.load(data)
         if datetime.now(UTC)>=datetime.fromisoformat(model["window_end_utc"]):
             raise RuntimeError("New forecast is already expired.")
-        if len(model["buildings"])!=2332 or len(model["summaries"])!=12 or len(model["advice"])!=144:
+        if len(model["buildings"])!=2332 or len(model["summaries"])!=12 or len(model["advice"])!=192:
             raise RuntimeError("Unexpected project inventory.")
         # Validate geometry agreement before offering the refreshed dashboard.
         g=json.loads((final/"models"/"3d"/"noetsele_lod22_geometry.json").read_text(encoding="utf-8"))
@@ -89,6 +89,7 @@ def refresh(root=ROOT,final=FINAL,run=subprocess.run,api=None):
             "window_end_utc":model["window_end_utc"],"buildings":len(model["buildings"]),
             "scenarios":len(model["summaries"]),"advice_records":len(model["advice"]),
             "priced_hours":model["summaries"][0]["priced_hours"],
+            "consumer_priced_hours":model["summaries"][0]["consumer_priced_hours"],
             "price_availability_status":"available" if model["summaries"][0]["priced_hours"] else "unavailable",
             "input_sha256":{n:digest(data/n) for n in INPUTS},
             "script_sha256":{n:digest(code/n) for n,_ in STEPS},
@@ -97,11 +98,12 @@ def refresh(root=ROOT,final=FINAL,run=subprocess.run,api=None):
         target=root/("snapshot-"+datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"))
         stage.rename(target)
         select_latest(root,target)
-        print("\nRefresh validated: 2332 buildings, 12 scenarios, 144 advice records.")
+        print("\nRefresh validated: 2332 buildings, 12 scenarios, 192 advice records.")
         print("Forecast (UTC):",model["window_start_utc"],"to",model["window_end_utc"])
         priced=model["summaries"][0]["priced_hours"]
-        print(f"Price coverage: {priced}/48 hours.")
-        if not priced: print("WARNING: no verified hourly prices; cost-based advice unavailable.")
+        print(f"Wholesale price coverage: {priced}/48 hours.")
+        print(f"Consumer example coverage: {model['summaries'][0]['consumer_priced_hours']}/48 hours.")
+        if not priced: print("WARNING: no verified hourly prices; wholesale cost advice unavailable.")
         print("Published local snapshot:",target)
         print("Original GitHub evidence files unchanged.")
         return target
