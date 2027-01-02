@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noetsele – Energy Digital Twin</title>
+<style>
+:root{color-scheme:light;--ink:#172e35;--muted:#60717a;--line:#dce7e6;--teal:#007b70;--bg:#edf3f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:auto;min-height:77px;display:flex;align-items:center;justify-content:space-between;gap:20px;background:#fff;border-bottom:1px solid var(--line);padding:16px 27px}
+header h1{font-size:23px;margin:0;letter-spacing:-.7px}header p{margin:2px 0 0;color:var(--muted);font-size:12px}
+#status{background:#e5f3ed;color:#296447;padding:7px 12px;border-radius:20px;font-size:12px;max-width:45%;text-align:right}
+main{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:14px;padding:14px;height:calc(100vh - 78px);min-height:590px}
+.map{position:relative;background:#e4ecea;border:1px solid #d5e0df;border-radius:12px;overflow:hidden;min-height:500px}
+#canvas{height:100%;width:100%;touch-action:none;display:block}
+.map-toolbar{position:absolute;top:15px;left:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;background:#fff;border:1px solid #ccd9d8;color:var(--ink);padding:9px 13px;border-radius:7px;cursor:pointer}
+button:hover{background:#e9f4f1}button:focus-visible,select:focus-visible{outline:2px solid #008b7c;outline-offset:2px}
+.map-hint{position:absolute;bottom:15px;left:15px;background:#ffffffed;border:1px solid var(--line);border-radius:8px;padding:8px 11px;color:var(--muted);font-size:12px;pointer-events:none}
+#north{position:absolute;top:18px;right:17px;font-size:12px;font-weight:700;color:#52666b;background:#ffffffd9;border-radius:7px;padding:8px 10px;pointer-events:none}
+#load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;background:#fff;border-radius:10px;max-width:85%;text-align:center;box-shadow:0 4px 25px #0001}
+aside{display:flex;flex-direction:column;gap:12px;overflow:auto}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px}
+h2{font-size:15px;margin:0 0 10px;letter-spacing:-.2px}label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+select{width:100%}.numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.numbers div{background:#f1f6f5;padding:11px;border-radius:7px}.numbers b{font-size:22px;display:block;letter-spacing:-.5px}.numbers span{font-size:11px;color:var(--muted)}
+#legend{display:grid;gap:5px;margin:12px 0 2px;color:var(--muted)}
+.legend-row{display:flex;align-items:center;gap:9px;font-size:12px}.swatch{width:15px;height:15px;border-radius:3px;flex-shrink:0;border:1px solid #0001}
+dl{margin:0}dt{font-size:12px;color:var(--muted);margin-top:10px}dd{margin:2px 0;font-weight:650;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:12px;margin:0}.error{color:#9e4531;font-weight:600}
+#selection{min-height:96px}#snapshot{overflow-wrap:anywhere}#map-meta{position:absolute;bottom:15px;right:15px;background:#ffffffdf;border-radius:6px;padding:6px 9px;color:#52666b;font-size:11px}
+@media(max-width:850px){main{height:auto;grid-template-columns:1fr}.map{height:65vh;min-height:360px}aside{overflow:visible}header{padding:12px 15px}#status{max-width:45%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+</head>
+<body>
+<header><div><h1>Noetsele <span style="font-weight:400;color:#60717a">/ Energy Digital Twin</span></h1><p>Nijverdal, Netherlands · LoD 2.2 building geometry</p></div><div id="status" role="status">Connecting to local API</div></header>
+<main>
+<div class="map" aria-label="Interactive 3D neighbourhood model">
+<canvas id="canvas"></canvas>
+<div class="map-toolbar"><button id="reset">Reset view</button><button id="top">Top view</button></div>
+<div id="north">RD grid · north-up top view</div>
+<div id="load">Loading 3D geometry and building energy data…</div>
+<div class="map-hint">Drag to rotate · scroll to zoom · right drag to pan · click a building</div>
+<div id="map-meta">RD/NAP · metres</div>
+</div>
+<aside>
+<section><h2>Energy layer</h2><label for="metric">Colour buildings by</label>
+<select id="metric"><option value="capacity">Screened PV capacity (kWp)</option><option value="demand">Annual central demand (MWh)</option><option value="forecast">48-hour PV forecast (kWh)</option><option value="neutral">Building geometry</option></select>
+<div id="legend"></div>
+<div class="numbers"><div><b id="buildings">—</b><span>Buildings</span></div><div><b id="capacity">—</b><span>Screened PV · MWp</span></div></div>
+</section>
+<section id="selection"><h2>Building details</h2><p class="note" id="placeholder">Click a building in the 3D model to view its PV and demand estimates.</p><dl id="details" hidden></dl></section>
+<section><h2>Data snapshot</h2><p class="note" id="snapshot">Waiting for the local API.</p><p class="note" id="geometry-status" style="margin-top:9px"></p></section>
+<section><h2>Model scope</h2><p class="note">Screened PV capacity is potential, not installed capacity. Demand is estimated from reference data. Forecast is a stored 48-hour full-capacity scenario. No individual consumption is measured. Terrain, roads and obstructions are not modelled in this view.</p><p class="note" style="margin-top:9px">© 3DBAG by tudelft3d and 3DGI (CC BY 4.0) · CBS · BAG · Open-Meteo · Energiedatawijzer.</p></section>
+</aside>
+</main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const status=(message,error=false)=>{el("status").textContent=message;el("status").classList.toggle("error",error);};
+const finite=v=>typeof v==="number"&&Number.isFinite(v);
+const fmt=(v,d=1)=>finite(v)?v.toLocaleString("en-GB",{maximumFractionDigits:d}):"Not modelled";
+const get=async path=>{const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw Error(path+" returned "+r.status);return r.json();};
+const colors=["#9ca8aa","#d7edbc","#96c88e","#4ca78c","#188275","#12525e"];
+const layers={
+ capacity:{label:"kWp",limits:[5,10,15,20],value:b=>b.capacity_kwp},
+ demand:{label:"MWh/year",limits:[5,10,25,50],value:b=>b.annual_demand_2023_kwh.central/1000},
+ forecast:{label:"kWh/48h",limits:[5,10,20,40],value:b=>b.forecast_generation_full_capacity_48h_kwh},
+ neutral:{label:"",limits:[],value:()=>0}
+};
+async function main(){
+ const [THREE,{OrbitControls}]=await Promise.all([import("three"),import("three/addons/controls/OrbitControls.js")]);
+ const [data,attributes]=await Promise.all([get("/api/v1/geometry"),get("/api/v1/buildings")]);
+ const bmap=new Map(attributes.items.map(b=>[b.bag_id,b]));
+ if(data.buildings.length!==bmap.size||data.buildings.some(b=>!bmap.has(b.bag_id)))throw Error("Geometry and energy BAG IDs do not match");
+ const scene=new THREE.Scene();scene.background=new THREE.Color("#e4ecea");
+ const canvas=el("canvas"),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+ const camera=new THREE.PerspectiveCamera(42,1,1,15000);
+ const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.12;controls.maxPolarAngle=Math.PI/2-.025;controls.minDistance=40;controls.maxDistance=6500;
+ const [lo,hi]=data.bounds_local_m,cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2,z0=lo[2];
+ const span=Math.max(hi[0]-lo[0],hi[1]-lo[1]),target=new THREE.Vector3(0,0,0);
+ function reset(top=false){controls.target.copy(target);camera.position.set(top?0:span*.72,top?span*1.9:span*.98,top?.01:span*1.06);controls.update();}
+ el("reset").onclick=()=>reset(false);el("top").onclick=()=>reset(true);reset();
+ scene.add(new THREE.HemisphereLight("#ffffff","#a2b3ad",2.0));
+ const sun=new THREE.DirectionalLight("#fff5db",2.2);sun.position.set(-500,1000,700);scene.add(sun);
+ const plane=new THREE.Mesh(new THREE.PlaneGeometry(span*3,span*3),new THREE.MeshStandardMaterial({color:"#d5e1d9",roughness:1}));
+ plane.rotation.x=-Math.PI/2;plane.position.y=-.7;scene.add(plane);
+ const grid=new THREE.GridHelper(span*3,Math.max(1,Math.round(span*3/100)),"#a9bcb4","#bdccc5");
+ grid.position.y=-.6;scene.add(grid);
+
+ // Project each original polygon onto its dominant plane to triangulate roofs,
+ // vertical walls and holes without flattening the actual 3D vertex positions.
+ function triangles(vertices,rings){
+  const outer=rings[0].map(i=>vertices[i]),o=outer[0],n=[0,0,0];
+  for(let i=0;i<outer.length;i++){
+   const a=outer[i].map((v,j)=>v-o[j]),b=outer[(i+1)%outer.length].map((v,j)=>v-o[j]);
+   n[0]+=a[1]*b[2]-a[2]*b[1];n[1]+=a[2]*b[0]-a[0]*b[2];n[2]+=a[0]*b[1]-a[1]*b[0];
+  }
+  const drop=n.map(Math.abs).indexOf(Math.max(...n.map(Math.abs)));
+  if(Math.abs(n[drop])<1e-8)return null;
+  const axes=[0,1,2].filter(j=>j!==drop);
+  const projected=rings.map(r=>{const points=[],ids=[];for(const i of r){const p=new THREE.Vector2(vertices[i][axes[0]]-o[axes[0]],vertices[i][axes[1]]-o[axes[1]]);if(!points.length||!p.equals(points.at(-1))){points.push(p);ids.push(i);}}if(points.length>1&&points[0].equals(points.at(-1))){points.pop();ids.pop();}return {points,ids};});
+  if(projected.some(r=>r.points.length<3))return null;
+  const pts=projected.map(r=>r.points);
+  const area=a=>Math.abs(THREE.ShapeUtils.area(a));
+  const expected=area(pts[0])-pts.slice(1).reduce((s,p)=>s+area(p),0);
+  if(expected<=1e-8)return null;
+  const flat=pts.flat(),indices=projected.flatMap(r=>r.ids),out=THREE.ShapeUtils.triangulateShape(pts[0],pts.slice(1));
+  let sum=0;for(const t of out)sum+=area(t.map(i=>flat[i]));
+  if(!out.length||Math.abs(sum-expected)>Math.max(.002,expected*.001))return null;
+  return out.map(t=>t.map(i=>indices[i]));
+ }
+ const positions=[],faceOwners=[],roofFlags=[],ranges=[];let skipped=0,rendered=0,skippedRoof=0;
+ for(let bi=0;bi<data.buildings.length;bi++){
+  const b=data.buildings[bi],first=positions.length/3;
+  for(const s of b.surfaces){
+   let tt;try{tt=triangles(b.vertices,s.rings)}catch(e){tt=null;}
+   if(!tt){skipped++;if(s.type==="RoofSurface")skippedRoof++;continue;}
+   for(const t of tt){
+    faceOwners.push(bi);
+    for(const i of t){const p=b.vertices[i];positions.push(p[0]-cx,p[2]-z0,-(p[1]-cy));roofFlags.push(s.type==="RoofSurface"?1:0);}
+   }
+  }
+  ranges.push([first,positions.length/3]);if(positions.length/3>first)rendered++;
+ }
+ if(!positions.length)throw Error("No usable polygon triangles");
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ const vertexColors=new Float32Array(positions.length);geometry.setAttribute("color",new THREE.BufferAttribute(vertexColors,3));
+ geometry.computeVertexNormals();geometry.computeBoundingSphere();
+ const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8,metalness:0}));scene.add(mesh);
+ let selected=-1;
+ const colorCache=colors.map(c=>new THREE.Color(c)),selectionColor=new THREE.Color("#e7a127");
+ function colorIndex(value,limits){if(!finite(value)||value<=0)return 0;const i=limits.findIndex(x=>value<=x);return i<0?5:i+1;}
+ function recolor(){
+  const m=el("metric").value,layer=layers[m];
+  for(let i=0;i<data.buildings.length;i++){
+   const record=bmap.get(data.buildings[i].bag_id);
+   const c=m==="neutral"?new THREE.Color("#b5c3c0"):colorCache[colorIndex(layer.value(record),layer.limits)];
+   const [start,end]=ranges[i];
+   for(let j=start;j<end;j++){
+    const shade=roofFlags[j]?1:.80;
+    const cc=i===selected?selectionColor:c;
+    vertexColors[j*3]=cc.r*shade;vertexColors[j*3+1]=cc.g*shade;vertexColors[j*3+2]=cc.b*shade;
+   }
+  }
+  geometry.attributes.color.needsUpdate=true;
+ }
+ function legend(){
+  const m=el("metric").value,l=layers[m];el("legend").replaceChildren();
+  const labels=m==="neutral"?["Building"]:["0 / no modelled value",...l.limits.map((x,i)=>(i?">"+l.limits[i-1]:" >0")+" – "+x+" "+l.label),">"+l.limits.at(-1)+" "+l.label];
+  for(let i=0;i<labels.length;i++){const row=document.createElement("div");row.className="legend-row";const sw=document.createElement("div");sw.className="swatch";sw.style.background=m==="neutral"?"#b5c3c0":colors[i];const t=document.createElement("span");t.textContent=labels[i];row.append(sw,t);el("legend").append(row);}
+ }
+ function show(i){
+  selected=i;el("details").replaceChildren();el("details").hidden=i<0;el("placeholder").hidden=i>=0;
+  if(i>=0){const b=bmap.get(data.buildings[i].bag_id);
+   const rows=[["BAG identifier",b.bag_id],["Neighbourhood",b.neighbourhood],["Building use",b.building_use],["Allocated dwellings",fmt(b.allocated_dwelling_count,0)],["Screened capacity",fmt(b.capacity_kwp)+" kWp"],["Estimated panels",fmt(b.panel_count,0)],["Annual demand · central",b.allocated_dwelling_count?fmt(b.annual_demand_2023_kwh.central/1000,2)+" MWh":"Not modelled"],["PV forecast · full capacity",fmt(b.forecast_generation_full_capacity_48h_kwh,2)+" kWh / 48h"]];
+   for(const [k,v] of rows){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;el("details").append(dt,dd);}
+  }recolor();
+ }
+ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down;
+ canvas.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY];});
+ canvas.addEventListener("pointerup",e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||e.button!==0)return;
+  const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(pointer,camera);const hit=ray.intersectObject(mesh,false)[0];show(hit?faceOwners[hit.faceIndex]:-1);
+ });
+ el("metric").onchange=()=>{legend();recolor();};legend();recolor();
+ el("buildings").textContent=fmt(rendered,0);el("capacity").textContent=fmt(attributes.items.reduce((s,b)=>s+b.capacity_kwp,0)/1000,2);
+ const snap=attributes.snapshot;
+ el("snapshot").textContent=(snap.forecast_window_expired?"Historical / expired snapshot. ":"Stored forecast snapshot. ")+snap.window_start_utc.replace("T"," ").slice(0,16)+" UTC – "+snap.window_end_utc.replace("T"," ").slice(0,16)+" UTC.";
+ el("geometry-status").textContent=fmt(faceOwners.length,0)+" triangles · "+fmt(skipped,0)+" surfaces skipped ("+fmt(skippedRoof,0)+" roofs).";
+ if(skipped)el("geometry-status").classList.add("error");
+ el("load").hidden=true;status(rendered+" / "+data.building_count+" buildings rendered"+(skipped?" · geometry warnings":""));
+ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ new ResizeObserver(resize).observe(canvas);resize();
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+}
+main().catch(e=>{console.error(e);status("Viewer error",true);el("load").textContent="Could not load viewer: "+e.message+". Check the server and internet connection for the Three.js library.";el("load").classList.add("error");});
+</script>
+</body></html>
