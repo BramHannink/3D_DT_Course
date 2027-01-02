@@ -29,13 +29,29 @@ dl{margin:0}dt{font-size:12px;color:var(--muted);margin-top:10px}dd{margin:2px 0
 .note{color:var(--muted);font-size:12px;margin:0}.error{color:#9e4531;font-weight:600}
 #selection{min-height:96px}#snapshot{overflow-wrap:anywhere}#map-meta{position:absolute;bottom:15px;right:15px;background:#ffffffdf;border-radius:6px;padding:6px 9px;color:#52666b;font-size:11px}
 @media(max-width:850px){main{height:auto;grid-template-columns:1fr}.map{height:65vh;min-height:360px}aside{overflow:visible}header{padding:12px 15px}#status{max-width:45%}}
+/* Viewport-fitting dashboard */
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{flex:0 0 auto;min-height:70px;padding:12px 24px}main{flex:1;min-height:0;height:auto;grid-template-columns:minmax(0,1fr) 345px}
+.workspace{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
+.map{min-height:0}aside{min-height:0;scrollbar-width:thin}aside section{flex-shrink:0}
+.timeline{padding:12px 16px}.timeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.timeline-head h2{margin:0}.timeline-head span{font-size:12px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:10px 0}
+.kpi{background:#f1f6f5;padding:7px 9px;border-radius:6px;min-width:0}.kpi span{display:block;color:var(--muted);font-size:11px}.kpi b{font-size:17px;font-weight:650;white-space:nowrap;letter-spacing:-.4px}
+#hour-chart{width:100%;height:100px;display:block;cursor:crosshair}#hour{width:100%;accent-color:var(--teal);display:block;margin:5px 0 0}
+.chart-legend{font-size:11px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.controls-grid select{padding:7px 6px}
+#advice-result{margin-top:12px;background:#f1f6f5;border-radius:8px;padding:12px}#advice-result strong{font-size:18px;display:block}
+#legend{grid-template-columns:1fr 1fr;gap:4px 8px}.legend-row{font-size:11px}
+@media(max-width:850px){body{height:auto;overflow:auto}main{display:block}.workspace{display:block}.map{height:60vh;min-height:350px}.timeline{margin-top:12px}aside{margin-top:12px;overflow:visible}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-height:700px) and (min-width:851px){#hour-chart{height:65px}.timeline{padding:8px 12px}.map-hint{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
 <body>
 <header><div><h1>Noetsele <span style="font-weight:400;color:#60717a">/ Energy Digital Twin</span></h1><p>Nijverdal, Netherlands · LoD 2.2 building geometry</p></div><div id="status" role="status">Connecting to local API</div></header>
 <main>
-<div class="map" aria-label="Interactive 3D neighbourhood model">
+<div class="workspace"><div class="map" aria-label="Interactive 3D neighbourhood model">
 <canvas id="canvas"></canvas>
 <div class="map-toolbar"><button id="reset">Reset view</button><button id="top">Top view</button></div>
 <div id="north">RD grid · north-up top view</div>
@@ -43,15 +59,27 @@ dl{margin:0}dt{font-size:12px;color:var(--muted);margin-top:10px}dd{margin:2px 0
 <div class="map-hint">Drag to rotate · scroll to zoom · right drag to pan · click a building</div>
 <div id="map-meta">RD/NAP · metres</div>
 </div>
-<aside>
-<section><h2>Energy layer</h2><label for="metric">Colour buildings by</label>
-<select id="metric"><option value="capacity">Screened PV capacity (kWp)</option><option value="demand">Annual central demand (MWh)</option><option value="forecast">48-hour PV forecast (kWh)</option><option value="neutral">Building geometry</option></select>
-<div id="legend"></div>
-<div class="numbers"><div><b id="buildings">—</b><span>Buildings</span></div><div><b id="capacity">—</b><span>Screened PV · MWp</span></div></div>
+<section class="timeline" aria-label="Hourly district energy balance">
+<div class="timeline-head"><h2>District energy balance · 48 hours</h2><span id="hour-label">Loading forecast…</span></div>
+<div class="kpis"><div class="kpi"><span>Demand</span><b id="k-demand">—</b></div><div class="kpi"><span>PV generation</span><b id="k-pv">—</b></div><div class="kpi"><span>Residual import</span><b id="k-import">—</b></div><div class="kpi"><span>Residual export</span><b id="k-export">—</b></div><div class="kpi"><span>Wholesale price</span><b id="k-price">—</b></div></div>
+<svg id="hour-chart" viewBox="0 0 800 100" preserveAspectRatio="none" aria-label="Hourly average demand and PV generation curves"></svg>
+<div class="chart-legend"><span><span style="color:#314f82">━</span> Demand &nbsp; <span style="color:#128267">━</span> PV generation (MW)</span><span>Grey shading = price unavailable</span></div>
+<input id="hour" type="range" min="0" max="47" step="1" value="0" aria-label="Forecast hour" disabled>
+<p class="note" id="summary">Waiting for scenario data…</p>
 </section>
+</div>
+<aside>
+<section><h2>Energy scenario</h2>
+<div class="controls-grid"><div><label for="demand-scenario">Demand estimate</label><select id="demand-scenario"><option value="low">Low</option><option value="central" selected>Central</option><option value="high">High</option></select></div><div><label for="pv-scenario">PV potential used</label><select id="pv-scenario"><option value="0">0%</option><option value="25">25%</option><option value="50">50%</option><option value="100" selected>100%</option></select></div></div>
+<h2>Energy layer</h2><label for="metric">Colour buildings by</label>
+<select id="metric"><option value="capacity">Scenario PV capacity (kWp)</option><option value="demand">Scenario annual demand (MWh)</option><option value="forecast">48-hour PV forecast (kWh)</option><option value="neutral">Building geometry</option></select>
+<div id="legend"></div>
+<div class="numbers"><div><b id="buildings">—</b><span>Buildings</span></div><div><b id="capacity">—</b><span>Scenario PV · MWp</span></div></div>
+</section>
+<section><h2>Flexible energy use</h2><div class="controls-grid"><div><label for="appliance">Appliance</label><select id="appliance"><option value="dishwasher">Dishwasher</option><option value="washing_machine">Washing machine</option><option value="tumble_dryer">Dryer</option><option value="electric_vehicle">Electric car</option></select></div><div><label for="objective">Objective</label><select id="objective"><option value="lowest_wholesale_cost">Lowest price</option><option value="max_district_surplus_use">Solar surplus</option><option value="lowest_window_import_peak">Lowest import peak</option></select></div></div><div id="advice-result" role="status">Waiting for advice…</div><p class="note" style="margin-top:8px">Independent example jobs. District surplus is not household PV availability; prices exclude retail charges.</p></section>
 <section id="selection"><h2>Building details</h2><p class="note" id="placeholder">Click a building in the 3D model to view its PV and demand estimates.</p><dl id="details" hidden></dl></section>
 <section><h2>Data snapshot</h2><p class="note" id="snapshot">Waiting for the local API.</p><p class="note" id="geometry-status" style="margin-top:9px"></p></section>
-<section><h2>Model scope</h2><p class="note">Screened PV capacity is potential, not installed capacity. Demand is estimated from reference data. Forecast is a stored 48-hour full-capacity scenario. No individual consumption is measured. Terrain, roads and obstructions are not modelled in this view.</p><p class="note" style="margin-top:9px">© 3DBAG by tudelft3d and 3DGI (CC BY 4.0) · CBS · BAG · Open-Meteo · Energiedatawijzer.</p></section>
+<section><h2>Model scope</h2><p class="note">Screened PV capacity is potential, not installed capacity. Demand is estimated from reference data. Forecast is a stored 48-hour scenario scaled by the selected PV fraction. No individual consumption is measured. Terrain, roads and obstructions are not modelled in this view.</p><p class="note" style="margin-top:9px">© 3DBAG by tudelft3d and 3DGI (CC BY 4.0) · CBS · BAG · Open-Meteo · Energiedatawijzer.</p></section>
 </aside>
 </main>
 <script type="module">
@@ -61,10 +89,11 @@ const finite=v=>typeof v==="number"&&Number.isFinite(v);
 const fmt=(v,d=1)=>finite(v)?v.toLocaleString("en-GB",{maximumFractionDigits:d}):"Not modelled";
 const get=async path=>{const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw Error(path+" returned "+r.status);return r.json();};
 const colors=["#9ca8aa","#d7edbc","#96c88e","#4ca78c","#188275","#12525e"];
+let pvFraction=1,demandScenario="central";
 const layers={
- capacity:{label:"kWp",limits:[5,10,15,20],value:b=>b.capacity_kwp},
- demand:{label:"MWh/year",limits:[5,10,25,50],value:b=>b.annual_demand_2023_kwh.central/1000},
- forecast:{label:"kWh/48h",limits:[5,10,20,40],value:b=>b.forecast_generation_full_capacity_48h_kwh},
+ capacity:{label:"kWp",limits:[5,10,15,20],value:b=>b.capacity_kwp*pvFraction},
+ demand:{label:"MWh/year",limits:[5,10,25,50],value:b=>b.annual_demand_2023_kwh[demandScenario]/1000},
+ forecast:{label:"kWh/48h",limits:[5,10,20,40],value:b=>b.forecast_generation_full_capacity_48h_kwh*pvFraction},
  neutral:{label:"",limits:[],value:()=>0}
 };
 async function main(){
@@ -79,13 +108,19 @@ async function main(){
  const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.12;controls.maxPolarAngle=Math.PI/2-.025;controls.minDistance=40;controls.maxDistance=6500;
  const [lo,hi]=data.bounds_local_m,cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2,z0=lo[2];
  const span=Math.max(hi[0]-lo[0],hi[1]-lo[1]),target=new THREE.Vector3(0,0,0);
- function reset(top=false){controls.target.copy(target);camera.position.set(top?0:span*.72,top?span*1.9:span*.98,top?.01:span*1.06);controls.update();}
+ let initialFit=true;
+ function reset(top=false){controls.target.copy(target);
+ const aspect=Math.max(.2,canvas.clientWidth/Math.max(1,canvas.clientHeight)),half=Math.PI*camera.fov/360;
+ const radius=Math.hypot((hi[0]-lo[0])/2,(hi[1]-lo[1])/2,(hi[2]-lo[2])/2);
+ const dist=radius/Math.sin(Math.min(half,Math.atan(Math.tan(half)*aspect)))*1.13;
+ const dir=top?new THREE.Vector3(0,1,.001):new THREE.Vector3(.55,.95,1);
+ camera.position.copy(dir.normalize().multiplyScalar(dist));controls.maxDistance=Math.max(6500,dist*2);controls.update();}
  el("reset").onclick=()=>reset(false);el("top").onclick=()=>reset(true);reset();
  scene.add(new THREE.HemisphereLight("#ffffff","#a2b3ad",2.0));
  const sun=new THREE.DirectionalLight("#fff5db",2.2);sun.position.set(-500,1000,700);scene.add(sun);
  const plane=new THREE.Mesh(new THREE.PlaneGeometry(span*3,span*3),new THREE.MeshStandardMaterial({color:"#d5e1d9",roughness:1}));
  plane.rotation.x=-Math.PI/2;plane.position.y=-.7;scene.add(plane);
- const grid=new THREE.GridHelper(span*3,Math.max(1,Math.round(span*3/100)),"#a9bcb4","#bdccc5");
+ const grid=new THREE.GridHelper(span*1.5,Math.max(1,Math.round(span*1.5/100)),"#a9bcb4","#bdccc5");
  grid.position.y=-.6;scene.add(grid);
 
  // Project each original polygon onto its dominant plane to triangulate roofs,
@@ -153,7 +188,7 @@ async function main(){
  function show(i){
   selected=i;el("details").replaceChildren();el("details").hidden=i<0;el("placeholder").hidden=i>=0;
   if(i>=0){const b=bmap.get(data.buildings[i].bag_id);
-   const rows=[["BAG identifier",b.bag_id],["Neighbourhood",b.neighbourhood],["Building use",b.building_use],["Allocated dwellings",fmt(b.allocated_dwelling_count,0)],["Screened capacity",fmt(b.capacity_kwp)+" kWp"],["Estimated panels",fmt(b.panel_count,0)],["Annual demand · central",b.allocated_dwelling_count?fmt(b.annual_demand_2023_kwh.central/1000,2)+" MWh":"Not modelled"],["PV forecast · full capacity",fmt(b.forecast_generation_full_capacity_48h_kwh,2)+" kWh / 48h"]];
+   const rows=[["BAG identifier",b.bag_id],["Neighbourhood",b.neighbourhood],["Building use",b.building_use],["Allocated dwellings",fmt(b.allocated_dwelling_count,0)],["Screened capacity",fmt(b.capacity_kwp)+" kWp"],["Estimated panels",fmt(b.panel_count,0)],["Annual demand · "+demandScenario,b.allocated_dwelling_count?fmt(b.annual_demand_2023_kwh.central/1000,2)+" MWh":"Not modelled"],["Scenario PV capacity",fmt(b.capacity_kwp*pvFraction,2)+" kWp"],["PV forecast · selected scenario",fmt(b.forecast_generation_full_capacity_48h_kwh*pvFraction,2)+" kWh / 48h"]];
    for(const [k,v] of rows){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;el("details").append(dt,dd);}
   }recolor();
  }
@@ -165,14 +200,68 @@ async function main(){
   ray.setFromCamera(pointer,camera);const hit=ray.intersectObject(mesh,false)[0];show(hit?faceOwners[hit.faceIndex]:-1);
  });
  el("metric").onchange=()=>{legend();recolor();};legend();recolor();
- el("buildings").textContent=fmt(rendered,0);el("capacity").textContent=fmt(attributes.items.reduce((s,b)=>s+b.capacity_kwp,0)/1000,2);
+ el("buildings").textContent=fmt(rendered,0);
+ const totalCapacity=attributes.items.reduce((s,b)=>s+b.capacity_kwp,0)/1000;
+ let hourly=[],advice=[],sequence=0;
+ const localTime=t=>new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Amsterdam",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(t))+" NL";
+ const svgNS="http://www.w3.org/2000/svg";
+ function svg(tag,attrs){const node=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node;}
+ function renderHour(){
+  if(!hourly.length)return;
+  const i=+el("hour").value,r=hourly[i];
+  el("hour-label").textContent=localTime(r.timestamp_utc)+" · hour "+(i+1)+"/48";
+  for(const [id,key] of [["k-demand","demand_kwh"],["k-pv","generation_kwh"],["k-import","residual_import_kwh"],["k-export","residual_export_kwh"]])el(id).textContent=fmt(r[key]/1000,2)+" MW";
+  el("k-price").textContent=finite(r.day_ahead_eur_kwh)?"€"+r.day_ahead_eur_kwh.toFixed(3)+"/kWh":"Unavailable";
+  const chart=el("hour-chart");chart.replaceChildren();
+  const max=Math.max(.1,...hourly.flatMap(r=>[r.demand_kwh,r.generation_kwh]))*1.08,x=j=>14+j*772/48,y=v=>90-80*v/max;
+  for(let j=0;j<48;j++)if(hourly[j].price_status!=="available")chart.append(svg("rect",{x:x(j),y:8,width:772/48,height:82,fill:"#e5eaec"}));
+  for(let j=0;j<=4;j++){const v=max*j/4;chart.append(svg("line",{x1:14,x2:786,y1:y(v),y2:y(v),stroke:"#dce7e6","stroke-width":1}));}
+  for(const [key,col] of [["demand_kwh","#314f82"],["generation_kwh","#128267"]]){
+   let d="M "+x(0)+" "+y(hourly[0][key]);
+   hourly.forEach((v,j)=>{if(j)d+=" V "+y(v[key]);d+=" H "+x(j+1);});
+   chart.append(svg("path",{d,fill:"none",stroke:col,"stroke-width":2.5,"stroke-linejoin":"round"}));
+  }
+  chart.append(svg("line",{x1:x(i)+772/96,x2:x(i)+772/96,y1:4,y2:94,stroke:"#c88620","stroke-width":2}));
+ }
+ el("hour").oninput=renderHour;
+ el("hour-chart").onclick=e=>{if(!hourly.length)return;const rect=e.currentTarget.getBoundingClientRect();const coord=(e.clientX-rect.left)/rect.width*800;el("hour").value=Math.max(0,Math.min(47,Math.floor((coord-14)/772*48)));renderHour();};
+ function renderAdvice(){
+  const panel=el("advice-result");panel.replaceChildren();
+  const r=advice.find(r=>r.appliance===el("appliance").value&&r.objective===el("objective").value);
+  if(!r||r.status!=="available"){panel.textContent="No complete feasible window for this objective.";return;}
+  const heading=document.createElement("strong"),body=document.createElement("p"),note=document.createElement("p");
+  heading.textContent=localTime(r.start_utc);body.className="note";
+  body.textContent=fmt(r.job_energy_kwh,2)+" kWh · "+r.duration_hours+" h · "+fmt(r.matched_district_surplus_pct,1)+"% of job matched to district surplus.";
+  note.className="note";note.style.marginTop="6px";
+  note.textContent="Wholesale cost proxy: "+(finite(r.wholesale_energy_cost_proxy_eur)?"€"+r.wholesale_energy_cost_proxy_eur.toFixed(2):"unavailable")+". "+(new Date(r.start_utc)<=new Date()?"Historical example; start time passed.":"Stored snapshot example, not a live alert.");
+  panel.append(heading,body,note);
+ }
+ el("appliance").onchange=renderAdvice;el("objective").onchange=renderAdvice;
+ async function scenarioChanged(){
+  const token=++sequence,ds=el("demand-scenario").value,pv=Number(el("pv-scenario").value);
+  pvFraction=pv/100;demandScenario=ds;el("capacity").textContent=fmt(totalCapacity*pvFraction,2);show(selected);
+  hourly=[];advice=[];el("hour").disabled=true;el("hour-chart").replaceChildren();
+  el("hour-label").textContent="Loading…";el("summary").textContent="Loading scenario…";el("advice-result").textContent="Loading advice…";
+  for(const id of ["k-demand","k-pv","k-import","k-export","k-price"])el(id).textContent="—";
+  try{
+   const query="?demand="+encodeURIComponent(ds)+"&pv="+pv;
+   const [hours,res]=await Promise.all([get("/api/v1/hourly"+query),get("/api/v1/advice"+query)]);
+   if(token!==sequence)return;
+   if(hours.items.length!==48)throw Error("Expected 48 scenario hours");
+   hourly=hours.items;advice=res.items;el("hour").disabled=false;
+   const sum=k=>hourly.reduce((s,r)=>s+r[k],0)/1000;
+   el("summary").textContent="48h totals: "+fmt(sum("demand_kwh"),2)+" MWh demand · "+fmt(sum("generation_kwh"),2)+" MWh PV · "+fmt(100*sum("district_matched_kwh")/sum("demand_kwh"),1)+"% matched · "+hourly.filter(r=>r.price_status==="available").length+"/48 priced hours.";
+   renderHour();renderAdvice();
+  }catch(e){if(token===sequence){el("summary").textContent="Scenario error: "+e.message;el("advice-result").textContent="No data loaded.";}}
+ }
+ el("demand-scenario").onchange=scenarioChanged;el("pv-scenario").onchange=scenarioChanged;await scenarioChanged();
  const snap=attributes.snapshot;
  el("snapshot").textContent=(snap.forecast_window_expired?"Historical / expired snapshot. ":"Stored forecast snapshot. ")+snap.window_start_utc.replace("T"," ").slice(0,16)+" UTC – "+snap.window_end_utc.replace("T"," ").slice(0,16)+" UTC.";
  el("geometry-status").textContent=fmt(faceOwners.length,0)+" triangles · "+fmt(skipped,0)+" surfaces skipped ("+fmt(skippedRoof,0)+" roofs).";
  if(skipped)el("geometry-status").classList.add("error");
  el("load").hidden=true;status(rendered+" / "+data.building_count+" buildings rendered"+(skipped?" · geometry warnings":""));
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
- new ResizeObserver(resize).observe(canvas);resize();
+ new ResizeObserver(resize).observe(canvas);resize();if(initialFit){reset();initialFit=false;}
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
 }
 main().catch(e=>{console.error(e);status("Viewer error",true);el("load").textContent="Could not load viewer: "+e.message+". Check the server and internet connection for the Three.js library.";el("load").classList.add("error");});
