@@ -56,13 +56,15 @@ def handler(api,data,html,geometry):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port",type=int,default=8000)
+    parser.add_argument("--data-dir",type=Path,help="Use a complete local refreshed snapshot instead of committed evidence CSVs.")
     args=parser.parse_args()
     api=existing_api()
     api.ROUTES["/api/v1/geometry"]="Selected LoD 2.2 polygon geometry with BAG IDs"
-    data=api.load(api.BASE)
+    data=api.load(args.data_dir.resolve() if args.data_dir else api.BASE)
     raw,geo=geometry_payload(GEOMETRY,data["buildings"])
     html=VIEWER.read_bytes()
     server=ThreadingHTTPServer(("127.0.0.1",args.port),handler(api,data,html,raw))
+    print("Data directory:",args.data_dir.resolve() if args.data_dir else api.BASE)
     print("Geometry/energy ID match:",geo["building_count"],"buildings.")
     print("Surface counts:",geo["surface_counts"])
     print(f"Viewer: http://127.0.0.1:{server.server_port}/viewer")
