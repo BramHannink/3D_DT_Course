@@ -25,7 +25,7 @@ INPUTS=("noetsele_pv_roofs.csv","noetsele_pv_buildings.csv",
         "noetsele_demand_hourly_2023.csv","noetsele_demand_buildings_2023.csv")
 STEPS=(("10_fetch_weather_forecast.py",()),
        ("11_model_pv_forecast.py",()),
-       ("12_fetch_day_ahead_prices.py",("--smard",)),
+       ("12_fetch_day_ahead_prices.py",("--allow-missing",)),
        ("13_model_energy_balance.py",()),
        ("15_generate_energy_advice.py",("--live",)))
 OUTPUTS=("noetsele_weather_forecast.csv","noetsele_weather_forecast.json",
@@ -88,6 +88,8 @@ def refresh(root=ROOT,final=FINAL,run=subprocess.run,api=None):
             "price_retrieved_utc":model["price_retrieved_utc"],"window_start_utc":model["window_start_utc"],
             "window_end_utc":model["window_end_utc"],"buildings":len(model["buildings"]),
             "scenarios":len(model["summaries"]),"advice_records":len(model["advice"]),
+            "priced_hours":model["summaries"][0]["priced_hours"],
+            "price_availability_status":"available" if model["summaries"][0]["priced_hours"] else "unavailable",
             "input_sha256":{n:digest(data/n) for n in INPUTS},
             "script_sha256":{n:digest(code/n) for n,_ in STEPS},
             "output_sha256":{n:digest(data/n) for n in OUTPUTS}}
@@ -97,6 +99,9 @@ def refresh(root=ROOT,final=FINAL,run=subprocess.run,api=None):
         select_latest(root,target)
         print("\nRefresh validated: 2332 buildings, 12 scenarios, 144 advice records.")
         print("Forecast (UTC):",model["window_start_utc"],"to",model["window_end_utc"])
+        priced=model["summaries"][0]["priced_hours"]
+        print(f"Price coverage: {priced}/48 hours.")
+        if not priced: print("WARNING: no verified hourly prices; cost-based advice unavailable.")
         print("Published local snapshot:",target)
         print("Original GitHub evidence files unchanged.")
         return target
