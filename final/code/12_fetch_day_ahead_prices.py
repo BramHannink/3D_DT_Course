@@ -2,7 +2,8 @@
 
 Run outside QGIS: python -u final/code/12_fetch_day_ahead_prices.py
 Energy-Charts API, bidding zone NL, with direct SMARD chart-data fallback.
-Use --smard to skip Energy-Charts. Source: Bundesnetzagentur | SMARD.de
+Use --smard to skip Energy-Charts (manual mode). --allow-missing explicitly
+permits 48 unavailable hours if both data sources fail. Source: Bundesnetzagentur | SMARD.de
 (CC BY 4.0; verify Energy-Charts response licence).
 Four valid quarter-hour prices are required for an hourly average. Missing
 hours are explicitly unavailable, not zero or estimates. Prices are wholesale
@@ -179,6 +180,7 @@ def aggregate(hours, values, weather_retrieved, price_retrieved):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smard",action="store_true",help="Use direct SMARD source without trying Energy-Charts first.")
+    parser.add_argument("--allow-missing",action="store_true",help="Save unavailable price hours if no verified complete prices can be retrieved.")
     args=parser.parse_args()
     base=Path(__file__).resolve().parents[1]/"data/processed"
     weather_retrieved,hours=read_weather(base/"noetsele_weather_forecast.csv")
@@ -187,6 +189,11 @@ def main():
     url=API+"?"+urlencode({"bzn":ZONE,"start":start.isoformat(),"end":end.isoformat()})
     source="Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de"
     primary_error=None
+    smard_error=None
+    values={}
+    license_info=None
+    payload=None
+    request_url=url
     if not args.smard:
         try:
             print("Retrieving Dutch day-ahead prices from Energy-Charts ...",flush=True)
@@ -199,15 +206,29 @@ def main():
             print("Energy-Charts unavailable; using direct SMARD source.",flush=True)
     if args.smard or primary_error is not None:
         print("Retrieving Dutch day-ahead prices directly from SMARD ...",flush=True)
-        values,license_info,payload=fetch_smard(start,end)
-        source="Bundesnetzagentur | SMARD.de (direct chart data)"
-        url=payload["index_url"]
+        try:
+            values,license_info,payload=fetch_smard(start,end)
+            source="Bundesnetzagentur | SMARD.de (direct chart data)"
+            url=payload["index_url"]
+        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            smard_error=str(exc)
+            if not args.allow_missing:
+                raise
+            print("WARNING: No verified SMARD data:",smard_error,flush=True)
+            values={}
+            license_info=None
+            payload=None
+            source="unavailable (no verified price data)"
+            url=None
     retrieved=datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     rows=aggregate(hours,values,weather_retrieved,retrieved)
     available=[r for r in rows if r[5]=="available"]
     if not available:
-        raise RuntimeError("No complete hourly prices available. Market results may not yet "
-                           "be published or the chosen snapshot is unavailable; retry later.")
+        if not args.allow_missing:
+            raise RuntimeError("No complete hourly prices available. Market results may not yet "
+                               "be published or the chosen snapshot is unavailable; retry later.")
+        print("WARNING: No complete hourly prices. All cost-based advice will be unavailable; "
+              "solar and demand modelling can continue.",flush=True)
     output=base/"noetsele_day_ahead_prices.csv"
     raw=base/"noetsele_day_ahead_prices.json"
     temp=output.with_suffix(".csv.tmp")
@@ -217,9 +238,11 @@ def main():
         writer.writerow(COLUMNS)
         writer.writerows(rows)
     rawtemp.write_text(json.dumps({
-        "source":source,"primary_api_error":primary_error,
-        "license_info":license_info,"license_url":"https://creativecommons.org/licenses/by/4.0/",
-        "bidding_zone":ZONE,"request_url":url,"price_retrieved_utc":retrieved,
+        "source":source,"primary_api_error":primary_error,"smard_api_error":smard_error,
+        "retrieval_status":"available" if available else "unavailable",
+        "hours_available":len(available),
+        "license_info":license_info,"license_url":"https://creativecommons.org/licenses/by/4.0/" if license_info else None,
+        "bidding_zone":ZONE,"request_url":url,"energy_charts_request_url":request_url if not args.smard else None,"price_retrieved_utc":retrieved,
         "weather_retrieved_utc":weather_retrieved,
         "transformation":"Mean of four quarter-hour EUR/MWh prices divided by 1000 for EUR/kWh; incomplete hours unavailable.",
         "raw_response":payload},ensure_ascii=False,indent=2),encoding="utf-8")
@@ -228,10 +251,11 @@ def main():
     print("Price retrieval UTC:",retrieved)
     print(f"Done: {len(available)} of {len(rows)} hours have complete day-ahead prices; "
           f"{len(rows)-len(available)} unavailable.")
-    print("First / last available hour (UTC):",available[0][2],"/",available[-1][2])
-    low=min(available,key=lambda r:r[6]); high=max(available,key=lambda r:r[6])
-    print(f"Lowest hourly price: {low[6]:.2f} EUR/MWh at {low[2]}")
-    print(f"Highest hourly price: {high[6]:.2f} EUR/MWh at {high[2]}")
+    if available:
+        print("First / last available hour (UTC):",available[0][2],"/",available[-1][2])
+        low=min(available,key=lambda r:r[6]); high=max(available,key=lambda r:r[6])
+        print(f"Lowest hourly price: {low[6]:.2f} EUR/MWh at {low[2]}")
+        print(f"Highest hourly price: {high[6]:.2f} EUR/MWh at {high[2]}")
     print("Saved:",output.name,"and",raw.name)
     print("Wholesale market prices only; taxes, VAT, supplier charges and retail contract terms excluded.")
     print("Source:",source, "|",license_info)
