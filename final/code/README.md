@@ -23,7 +23,8 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [16_serve_api.py](16_serve_api.py) | Balance, recommendations and building CSVs | Local REST/JSON endpoints | HTTP-tested; student browser health/index verified |
 | [17_export_3d_geometry.py](17_export_3d_geometry.py) | Original CityJSON tiles, roof coverage and PV building inventory | `models/3d/noetsele_lod22_geometry.json` | Executed locally; 2,332 buildings and 41,770 surfaces |
 | [18_serve_viewer.py](18_serve_viewer.py) | Geometry JSON, existing API data, [viewer HTML](../viewer/index.html) | Local interactive 3D viewer and geometry endpoint | Initial WebGL render verified: 2,332 buildings, 119,028 triangles, 35 skipped surfaces (0 roofs) |
-| [viewer/index.html](../viewer/index.html) (Step 19) | Existing hourly, scenario and advice REST endpoints | District dashboard, scenario layers and appliance advice | HTML/JS syntax checks passed; local interactive test pending |
+| [viewer/index.html](../viewer/index.html) (Step 19) | Existing hourly, scenario and advice REST endpoints | District dashboard, scenario layers and appliance advice | Initial 50% scenario and advice display verified |
+| [20_refresh_forecasts.py](20_refresh_forecasts.py) | Static building/demand CSVs and current weather/price APIs | Validated local snapshot and viewer launch | Staging/rollback tests passed; current retrieval pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -52,6 +53,8 @@ Run script 17 outside QGIS: `python -u final/code/17_export_3d_geometry.py`. Ent
 Run script 18 outside QGIS: `python -u final/code/18_serve_viewer.py`. Stop script 16 first (Ctrl+C). Open `http://127.0.0.1:8000/viewer` manually. Pinned Three.js 0.160.1 loads via jsDelivr (browser internet access required); Python requires no new package. The browser triangulates the exported polygon rings and joins building attributes by BAG ID. Use the layer selector and click buildings. Check rendered building count and skipped surface count; capture visual evidence after verification. The API routes remain available at the same origin. The stored forecast from 30 December is expired and explicitly labelled.
 
 Step 19 updates the viewer HTML through the same script 18 server. Restart script 18 after pulling the file. Select the demand assumption and PV capacity fraction, choose an hour on the timeline and select appliance/objective. Prices are displayed only when available; the stored snapshot and advice start dates are identified as historical/expired where applicable. Building attributes remain annual/48-hour estimates, while the hourly cards represent the district. No real-time scheduling or network simulation.
+
+Step 20: stop the viewer and run `python -u final/code/20_refresh_forecasts.py`. It reruns weather, generation, prices (direct SMARD), balance and live-as-of advice, validates the outputs and opens the viewer server with a new snapshot under `~/Noetsele_live_snapshots`. The committed evidence CSVs are untouched. Use `--refresh-only` to skip launching the viewer or `--latest` to reopen the last successful local snapshot; an expired snapshot is labelled. No periodic scheduling is implemented. Each new refresh needs an explicit run.
 
 ## Next implementation stages
 
