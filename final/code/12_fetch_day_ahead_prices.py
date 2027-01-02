@@ -1,9 +1,9 @@
 """Fetch Dutch day-ahead spot prices for the stored 48-hour weather window.
 
 Run outside QGIS: python -u final/code/12_fetch_day_ahead_prices.py
-Energy-Charts API, bidding zone NL, with direct SMARD chart-data fallback.
+Energy-Charts API (NL), direct SMARD, and EnergyZero for local staged refreshes only.
 Use --smard to skip Energy-Charts (manual mode). --allow-missing explicitly
-permits 48 unavailable hours if both data sources fail. Source: Bundesnetzagentur | SMARD.de
+permits unavailable hours if no verified complete prices can be retrieved. Source: Bundesnetzagentur | SMARD.de
 (CC BY 4.0; verify Energy-Charts response licence).
 Four valid quarter-hour prices are required for an hourly average. Missing
 hours are explicitly unavailable, not zero or estimates. Prices are wholesale
@@ -23,6 +23,8 @@ from urllib.request import Request, urlopen
 API = "https://api.energy-charts.info/price"
 ZONE = "NL"
 SMARD_BASE = "https://www.smard.de/app/chart_data/256"
+ENERGYZERO_API = "https://public.api.energyzero.nl/v1/prices"
+ENERGYZERO_SOURCE = "EnergyZero public API (local only; redistribution licence unverified)"
 SMARD_LICENSE = "CC BY 4.0 - Bundesnetzagentur | SMARD.de"
 HORIZON = 48
 COLUMNS = ("weather_retrieved_utc", "price_retrieved_utc", "timestamp_utc",
@@ -160,6 +162,101 @@ def fetch_smard(start, end):
     raise RuntimeError("Direct SMARD price retrieval failed: " + "; ".join(errors))
 
 
+def parse_energyzero(payload, start, end):
+    """EnergyZero public REST: base (wholesale excl. VAT), EUR/kWh to EUR/MWh."""
+    if payload.get("interval") != "RESPONSE_INTERVAL_QUARTER":
+        raise ValueError("Unexpected EnergyZero price interval.")
+    records = payload.get("base")
+    if not isinstance(records, list):
+        raise ValueError("Missing EnergyZero base market prices.")
+    values = {}
+    seen = set()
+    for row in records:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid EnergyZero price record.")
+        t = datetime.fromisoformat(row["start"])
+        stop = datetime.fromisoformat(row["end"])
+        if (t.utcoffset() is None or stop.utcoffset() is None
+                or stop-t != timedelta(minutes=15) or t.microsecond
+                or int(t.timestamp()) % 900):
+            raise ValueError("Invalid EnergyZero quarter-hour timestamps.")
+        ts = int(t.timestamp())
+        if ts in seen:
+            raise ValueError("Duplicate EnergyZero price timestamp.")
+        seen.add(ts)
+        price = row["price"]
+        if price is None:
+            continue
+        if not isinstance(price, dict) or not isinstance(price.get("value"), str):
+            raise ValueError("Unexpected EnergyZero price representation.")
+        amount = float(price["value"])*1000
+        if not math.isfinite(amount):
+            raise ValueError("Invalid EnergyZero price.")
+        if start <= t <= end:
+            values[ts] = amount
+    return values
+
+
+def fetch_energyzero(start, end):
+    """Query calendar dates covering the UTC window, including NL summer time.
+
+    Public API documents date, interval, energy type and base-price stream:
+    https://docs.api.energyzero.nl/docs/api/swagger/public/energy-market-service-get-prices/
+    EUR/kWh and MARKET/base meaning corroborated by python-energyzero docs:
+    https://pypi.org/project/energyzero/5.1.1/
+    Data redistribution licence not confirmed. Local staged refreshes only.
+    """
+    day = start.date()
+    last_day = (end+timedelta(hours=2)).date()
+    values, raw, errors = {}, [], []
+    while day <= last_day:
+        url = ENERGYZERO_API+"?"+urlencode({
+            "date":day.strftime("%d-%m-%Y"), "interval":"INTERVAL_QUARTER",
+            "energyType":"ENERGY_TYPE_ELECTRICITY"})
+        try:
+            payload = fetch(url)
+            daily = parse_energyzero(payload,start,end)
+            if any(k in values and abs(values[k]-v)>1e-8 for k,v in daily.items()):
+                raise ValueError("Conflicting EnergyZero prices for one quarter-hour.")
+            values.update(daily)
+            # Do not retain consumer tariffs or unrelated streams.
+            raw.append({"url":url,"response":{k:payload[k] for k in ("interval","range","base") if k in payload}})
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            errors.append(f"{day}: {exc}")
+        day += timedelta(days=1)
+    if not values:
+        raise RuntimeError("No EnergyZero market prices: "+"; ".join(errors))
+    return values, {"days":raw,"date_errors":errors}
+
+
+def local_live_stage(base):
+    # The refresh runner stages data in this folder outside the Git repository.
+    # Manual runs inside final/data/processed must not retrieve unlicensed data.
+    stage = base.resolve().parents[1]
+    return (stage.name.startswith(".staging-")
+            and stage.parent == (Path.home()/"Noetsele_live_snapshots").resolve())
+
+
+def complete_hour_count(hours, values):
+    return sum(all(int(t.timestamp())+j*900 in values for j in range(4)) for t in hours)
+
+
+def select_hours(hours, providers):
+    """Select whole hours in source priority order, never mix quarter-hours."""
+    values, hour_sources = {}, {}
+    for t in hours:
+        keys = [int(t.timestamp())+j*900 for j in range(4)]
+        candidates = [(name, {k:series[k] for k in keys if k in series})
+                      for name,series in providers]
+        if not candidates:
+            continue
+        name, best = max(candidates, key=lambda x:len(x[1]))
+        values.update(best)
+        if len(best)==4:
+            hour_sources[t.isoformat()] = name
+    return values,hour_sources
+
+
 def aggregate(hours, values, weather_retrieved, price_retrieved):
     result = []
     for t in hours:
@@ -187,39 +284,50 @@ def main():
     start=hours[0]
     end=hours[-1]+timedelta(minutes=45)
     url=API+"?"+urlencode({"bzn":ZONE,"start":start.isoformat(),"end":end.isoformat()})
-    source="Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de"
-    primary_error=None
-    smard_error=None
-    values={}
-    license_info=None
-    payload=None
+    primary_source="Fraunhofer ISE Energy-Charts / Bundesnetzagentur SMARD.de"
+    smard_source="Bundesnetzagentur | SMARD.de (direct chart data)"
+    errors={}
+    providers=[]
+    records={}
     request_url=url
     if not args.smard:
         try:
             print("Retrieving Dutch day-ahead prices from Energy-Charts ...",flush=True)
             payload=fetch(url)
             values,license_info=parse_prices(payload)
-            if not any(all(int(t.timestamp())+j*900 in values for j in range(4)) for t in hours):
-                raise RuntimeError("Energy-Charts returned no complete forecast hours.")
-        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-            primary_error=str(exc)
-            print("Energy-Charts unavailable; using direct SMARD source.",flush=True)
-    if args.smard or primary_error is not None:
+            providers.append((primary_source,values))
+            records[primary_source]={"license_info":license_info,"request_url":url,"raw_response":payload}
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            errors["energy_charts"]=str(exc)
+            print("Energy-Charts unavailable:",exc,flush=True)
+    values,hour_sources=select_hours(hours,providers)
+    if args.smard or len(hour_sources)<len(hours):
         print("Retrieving Dutch day-ahead prices directly from SMARD ...",flush=True)
         try:
-            values,license_info,payload=fetch_smard(start,end)
-            source="Bundesnetzagentur | SMARD.de (direct chart data)"
-            url=payload["index_url"]
-        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-            smard_error=str(exc)
-            if not args.allow_missing:
-                raise
-            print("WARNING: No verified SMARD data:",smard_error,flush=True)
-            values={}
-            license_info=None
-            payload=None
-            source="unavailable (no verified price data)"
-            url=None
+            series,license_info,payload=fetch_smard(start,end)
+            providers.append((smard_source,series))
+            records[smard_source]={"license_info":license_info,"request_url":payload["index_url"],"raw_response":payload}
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            errors["smard"]=str(exc)
+            print("WARNING: No verified SMARD data:",exc,flush=True)
+        values,hour_sources=select_hours(hours,providers)
+    if not args.smard and len(hour_sources)<len(hours) and local_live_stage(base):
+        print("Retrieving missing Dutch market-price hours from EnergyZero (local only) ...",flush=True)
+        try:
+            series,payload=fetch_energyzero(start,end)
+            providers.append((ENERGYZERO_SOURCE,series))
+            records[ENERGYZERO_SOURCE]={"license_info":None,"request_url":ENERGYZERO_API,"raw_response":payload}
+            values,hour_sources=select_hours(hours,providers)
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            errors["energyzero"]=str(exc)
+            print("WARNING: No verified EnergyZero data:",exc,flush=True)
+    selected=list(dict.fromkeys(hour_sources.values()))
+    source="; ".join(selected) if selected else "unavailable (no verified price data)"
+    local_only=ENERGYZERO_SOURCE in records
+    license_info=None if local_only or not selected else SMARD_LICENSE
+    # Preserve complete-hour provenance for mixed sources and avoid a blanket CC BY claim.
+    url=records[selected[0]]["request_url"] if len(selected)==1 else None
+    payload=records[selected[0]]["raw_response"] if len(selected)==1 else None
     retrieved=datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     rows=aggregate(hours,values,weather_retrieved,retrieved)
     available=[r for r in rows if r[5]=="available"]
@@ -238,13 +346,15 @@ def main():
         writer.writerow(COLUMNS)
         writer.writerows(rows)
     rawtemp.write_text(json.dumps({
-        "source":source,"primary_api_error":primary_error,"smard_api_error":smard_error,
+        "source":source,"primary_api_error":errors.get("energy_charts"),"smard_api_error":errors.get("smard"),
+        "energyzero_api_error":errors.get("energyzero"),"source_by_hour_utc":hour_sources,
+        "source_records":records,"local_only_no_redistribution":local_only,
         "retrieval_status":"available" if available else "unavailable",
         "hours_available":len(available),
-        "license_info":license_info,"license_url":"https://creativecommons.org/licenses/by/4.0/" if license_info else None,
+        "license_info":license_info,"license_url":"https://creativecommons.org/licenses/by/4.0/" if license_info and not local_only else None,
         "bidding_zone":ZONE,"request_url":url,"energy_charts_request_url":request_url if not args.smard else None,"price_retrieved_utc":retrieved,
         "weather_retrieved_utc":weather_retrieved,
-        "transformation":"Mean of four quarter-hour EUR/MWh prices divided by 1000 for EUR/kWh; incomplete hours unavailable.",
+        "transformation":"EnergyZero base EUR/kWh multiplied by 1000; mean of four same-source quarter-hour EUR/MWh prices divided by 1000 for EUR/kWh; incomplete hours unavailable.",
         "raw_response":payload},ensure_ascii=False,indent=2),encoding="utf-8")
     temp.replace(output)
     rawtemp.replace(raw)
@@ -259,6 +369,10 @@ def main():
     print("Saved:",output.name,"and",raw.name)
     print("Wholesale market prices only; taxes, VAT, supplier charges and retail contract terms excluded.")
     print("Source:",source, "|",license_info)
+    for name in selected:
+        print(f"  {sum(v==name for v in hour_sources.values())} complete hours: {name}")
+    if local_only:
+        print("EnergyZero data and derived results are local only; do not upload to GitHub.")
 
 
 if __name__=="__main__":
