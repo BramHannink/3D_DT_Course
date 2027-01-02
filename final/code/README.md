@@ -24,7 +24,7 @@ Scripts 01–06 are designed to run in order from the QGIS Python Console editor
 | [17_export_3d_geometry.py](17_export_3d_geometry.py) | Original CityJSON tiles, roof coverage and PV building inventory | `models/3d/noetsele_lod22_geometry.json` | Executed locally; 2,332 buildings and 41,770 surfaces |
 | [18_serve_viewer.py](18_serve_viewer.py) | Geometry JSON, existing API data, [viewer HTML](../viewer/index.html) | Local interactive 3D viewer and geometry endpoint | Initial WebGL render verified: 2,332 buildings, 119,028 triangles, 35 skipped surfaces (0 roofs) |
 | [viewer/index.html](../viewer/index.html) (Step 19) | Existing hourly, scenario and advice REST endpoints | District dashboard, scenario layers and appliance advice | Initial 50% scenario and advice display verified |
-| [20_refresh_forecasts.py](20_refresh_forecasts.py) | Static building/demand CSVs and current weather/price APIs | Validated local snapshot and viewer launch | Staging/rollback tests passed; current retrieval pending |
+| [20_refresh_forecasts.py](20_refresh_forecasts.py) | Static building/demand CSVs and current weather/price APIs | Validated local snapshot and viewer launch | Weather/PV live retrieval succeeded; initial price retrieval failed; no-price fallback tested, rerun pending |
 
 Use **Plugins → Python Console → Show Editor → Open** and run the selected script. The first four steps prompt for local input/output folders when needed. Scripts protect existing output files against inadvertent overwrite; for reproduction, use a copy or move existing results aside.
 
@@ -54,8 +54,10 @@ Run script 18 outside QGIS: `python -u final/code/18_serve_viewer.py`. Stop scri
 
 Step 19 updates the viewer HTML through the same script 18 server. Restart script 18 after pulling the file. Select the demand assumption and PV capacity fraction, choose an hour on the timeline and select appliance/objective. Prices are displayed only when available; the stored snapshot and advice start dates are identified as historical/expired where applicable. Building attributes remain annual/48-hour estimates, while the hourly cards represent the district. No real-time scheduling or network simulation.
 
-Step 20: stop the viewer and run `python -u final/code/20_refresh_forecasts.py`. It reruns weather, generation, prices (direct SMARD), balance and live-as-of advice, validates the outputs and opens the viewer server with a new snapshot under `~/Noetsele_live_snapshots`. The committed evidence CSVs are untouched. Use `--refresh-only` to skip launching the viewer or `--latest` to reopen the last successful local snapshot; an expired snapshot is labelled. No periodic scheduling is implemented. Each new refresh needs an explicit run.
+Step 20: stop the viewer and run `python -u final/code/20_refresh_forecasts.py`. It reruns weather, generation, prices (Energy-Charts, then direct SMARD; explicit unavailable-price fallback), balance and live-as-of advice, validates the outputs and opens the viewer server with a new snapshot under `~/Noetsele_live_snapshots`. The committed evidence CSVs are untouched. Use `--refresh-only` to skip launching the viewer or `--latest` to reopen the last successful local snapshot; an expired snapshot is labelled. No periodic scheduling is implemented. Each new refresh needs an explicit run.
 
 ## Next implementation stages
 
 Annual PV yields and weather-based forecast, scenario processing, REST service and 3D dashboard. Add dependency versions, tests and reproducible commands as they are developed.
+
+Price resilience: script 12 `--allow-missing` writes unavailable hours when verified prices cannot be obtained. Script 20 enables this mode after trying both sources. Cost advice is withheld; solar and import-peak objectives remain available. Manual script 12 without this flag still fails when there are zero complete prices.
